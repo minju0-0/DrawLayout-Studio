@@ -1,0 +1,95 @@
+# ==========================================
+# Dependencies
+# ==========================================
+/node_modules
+/.pnp
+.pnp.js
+.yarn/install-state.json
+
+# ==========================================
+# Next.js & Build Outputs
+# ==========================================
+/.next/
+/out/
+/build/
+/dist/
+/.vercel
+*.tsbuildinfo
+next-env.d.ts
+
+# ==========================================
+# Repomix & AI Context Dumps
+# ==========================================
+repomix*
+repomix.config.json
+
+# ==========================================
+# Environment & Sensitive Files
+# ==========================================
+.env
+.env*.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.pem
+
+# ==========================================
+# Lockfiles (Optional - remove if tracking lockfile)
+# ==========================================
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# ==========================================
+# Debug & Runtime Logs
+# ==========================================
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+logs
+*.log
+
+# ==========================================
+# Testing & Coverage
+# ==========================================
+/coverage/
+/.nyc_output
+.vitest
+
+# ==========================================
+# Editor & OS Metadata
+# ==========================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ==========================================
+# Drizzle
+# ==========================================
+/drizzle/
+# clerk configuration (can include secrets)
+/.clerk/
+
+# ==========================================
+# Compiler validation (Phase 14.3)
+# ==========================================
+/.compiler-validation/
+
+/MDFILES/

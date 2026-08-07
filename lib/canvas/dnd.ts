@@ -1,0 +1,1 @@
+export const COMPONENT_DRAG_MIME_TYPE = 'application/x-draw-layout-component-id';
