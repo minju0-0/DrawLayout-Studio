@@ -1,5 +1,9 @@
-import { StudioLayout } from '@/components/studio/StudioLayout';
+import { redirect } from 'next/navigation';
+import { auth } from '@clerk/nextjs/server';
 
-export default function Home(): React.JSX.Element {
-  return <StudioLayout />;
-}   
+export const dynamic = 'force-dynamic';
+
+export default async function Home(): Promise<React.JSX.Element> {
+  const { userId } = await auth();
+  redirect(userId ? '/dashboard' : '/login');
+}

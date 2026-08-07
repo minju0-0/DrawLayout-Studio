@@ -1,0 +1,718 @@
+diff --git a/.env.local.example b/.env.local.example
+index 2937e6b..031c927 100644
+--- a/.env.local.example
++++ b/.env.local.example
+@@ -1,4 +1,3 @@
+-
+ # --- Gemini compiler backend ---
+ # Required for the LLM compilation path in app/api/compile/route.ts.
+ # Without this, /api/compile automatically falls back to the deterministic transpiler.
+@@ -11,8 +10,8 @@ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+ CLERK_SECRET_KEY=
+ NEXT_PUBLIC_CLERK_SIGN_IN_URL=/login
+ NEXT_PUBLIC_CLERK_SIGN_UP_URL=/login/signup
+-NEXT_PUBLIC_CLERK_SIGN_IN_FORCE_REDIRECT_URL=/
+-NEXT_PUBLIC_CLERK_SIGN_UP_FORCE_REDIRECT_URL=/
++NEXT_PUBLIC_CLERK_SIGN_IN_FORCE_REDIRECT_URL=/dashboard
++NEXT_PUBLIC_CLERK_SIGN_UP_FORCE_REDIRECT_URL=/dashboard
+ 
+ # --- Database (Phase 4) ---
+ # Postgres connection string for Drizzle ORM (db/schema.ts, db/index.ts).
+diff --git a/app/page.tsx b/app/page.tsx
+index 33a8ae3..fec5ce0 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,5 +1,9 @@
+-import { StudioLayout } from '@/components/studio/StudioLayout';
++import { redirect } from 'next/navigation';
++import { auth } from '@clerk/nextjs/server';
+ 
+-export default function Home(): React.JSX.Element {
+-  return <StudioLayout />;
+-}   
+\ No newline at end of file
++export const dynamic = 'force-dynamic';
++
++export default async function Home(): Promise<React.JSX.Element> {
++  const { userId } = await auth();
++  redirect(userId ? '/dashboard' : '/login');
++}
+\ No newline at end of file
+diff --git a/components/studio/StudioLayout.tsx b/components/studio/StudioLayout.tsx
+index 26e913c..aac830a 100644
+--- a/components/studio/StudioLayout.tsx
++++ b/components/studio/StudioLayout.tsx
+@@ -1,17 +1,20 @@
+ 'use client';
+-
+ import { useCallback, useEffect, useRef, useState } from 'react';
+ import dynamic from 'next/dynamic';
++import { useRouter } from 'next/navigation';
++import { UserButton } from '@clerk/nextjs';
+ import {
+   Boxes,
+   Download,
+   FileArchive,
+   FilePlus2,
+   FolderUp,
++  LayoutGrid,
+   Pencil,
+ } from 'lucide-react';
+ import { useCanvasStore } from '@/store/useCanvasStore';
+ import { useCompileStream } from '@/lib/compiler/useCompileStream';
++import { useAutosave } from '@/lib/persistence/useAutosave';
+ import { downloadCompiledProjectZip } from '@/lib/exporter/zip';
+ import { useToast } from '@/hooks/use-toast';
+ import { NodeToolbar } from '@/components/canvas/NodeToolbar';
+@@ -25,26 +28,23 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
+ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+ import { ErrorBoundary } from '@/components/ui/error-boundary';
+ import { CanvasSkeleton } from '@/components/ui/skeleton';
+-import type { FrameworkTarget } from '@/types/ast';
++import { SaveStatusIndicator } from '@/components/studio/SaveStatusIndicator';
++import type { FrameworkTarget, LayoutASTDocument } from '@/types/ast';
+ import type { VectorCanvasProps } from '@/components/canvas/VectorCanvas';
+-
+ const VectorCanvas = dynamic<VectorCanvasProps>(
+   () => import('@/components/canvas/VectorCanvas').then((mod) => mod.VectorCanvas),
+   { ssr: false, loading: () => <CanvasSkeleton /> }
+ );
+-
+ interface ElementSize {
+   width: number;
+   height: number;
+ }
+-
+ function useElementSize<T extends HTMLElement>(): {
+   ref: React.RefObject<T | null>;
+   size: ElementSize;
+ } {
+   const ref = useRef<T | null>(null);
+   const [size, setSize] = useState<ElementSize>({ width: 0, height: 0 });
+-
+   useEffect(() => {
+     const el = ref.current;
+     if (!el) return;
+@@ -59,20 +59,16 @@ function useElementSize<T extends HTMLElement>(): {
+     observer.observe(el);
+     return () => observer.disconnect();
+   }, []);
+-
+   return { ref, size };
+ }
+-
+ function TitleField(): React.JSX.Element {
+   const title = useCanvasStore((state) => state.document.metadata.title);
+   const renameLayout = useCanvasStore((state) => state.renameLayout);
+   const [draft, setDraft] = useState(title);
+   const [isEditing, setIsEditing] = useState(false);
+-
+   useEffect(() => {
+     if (!isEditing) setDraft(title);
+   }, [title, isEditing]);
+-
+   const commit = useCallback(() => {
+     const trimmed = draft.trim();
+     if (trimmed.length > 0 && trimmed !== title) {
+@@ -82,7 +78,6 @@ function TitleField(): React.JSX.Element {
+     }
+     setIsEditing(false);
+   }, [draft, title, renameLayout]);
+-
+   if (isEditing) {
+     return (
+       <input
+@@ -101,7 +96,6 @@ function TitleField(): React.JSX.Element {
+       />
+     );
+   }
+-
+   return (
+     <button
+       type="button"
+@@ -114,36 +108,55 @@ function TitleField(): React.JSX.Element {
+     </button>
+   );
+ }
+-
+-export function StudioLayout(): React.JSX.Element {
++export interface StudioLayoutProps {
++  layoutId?: string;
++  initialDocument?: LayoutASTDocument;
++}
++export function StudioLayout({ layoutId, initialDocument }: StudioLayoutProps = {}): React.JSX.Element {
++  const router = useRouter();
+   const document = useCanvasStore((state) => state.document);
+   const resetDocument = useCanvasStore((state) => state.resetDocument);
+   const loadDocument = useCanvasStore((state) => state.loadDocument);
+   const undo = useCanvasStore((state) => state.undo);
+   const redo = useCanvasStore((state) => state.redo);
+-
+   const [compileTarget, setCompileTarget] = useState<FrameworkTarget>(
+-    document.metadata.targetFramework
++    initialDocument?.metadata.targetFramework ?? document.metadata.targetFramework
+   );
+-
+   const compileStream = useCompileStream();
+   const { compile } = compileStream;
+   const { toast } = useToast();
+-
+   const [isNewLayoutDialogOpen, setIsNewLayoutDialogOpen] = useState(false);
+   const [isZipping, setIsZipping] = useState(false);
+   const fileInputRef = useRef<HTMLInputElement>(null);
+   const { ref: canvasWrapRef, size: canvasSize } = useElementSize<HTMLDivElement>();
+-
++  const hydratedRef = useRef(false);
++  useEffect(() => {
++    if (hydratedRef.current || !initialDocument) return;
++    hydratedRef.current = true;
++    const result = loadDocument(initialDocument);
++    if (result.success) {
++      setCompileTarget(initialDocument.metadata.targetFramework);
++    } else {
++      toast({
++        variant: 'destructive',
++        title: 'Could not load layout',
++        description: result.error ?? 'The saved document failed validation.',
++      });
++    }
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [initialDocument]);
++  const autosave = useAutosave({
++    layoutId: layoutId ?? null,
++    document,
++    enabled: hydratedRef.current || !initialDocument,
++  });
+   const handleCompile = useCallback(() => {
+     void compile(document, compileTarget);
+   }, [compile, document, compileTarget]);
+-
+   const handleConfirmNewLayout = useCallback(() => {
+     resetDocument(compileTarget);
+     toast({ title: 'New layout started', description: 'Canvas cleared — undo history preserved.' });
+   }, [resetDocument, compileTarget, toast]);
+-
+   const handleExport = useCallback(() => {
+     const blob = new Blob([JSON.stringify(document, null, 2)], { type: 'application/json' });
+     const url = URL.createObjectURL(blob);
+@@ -156,7 +169,6 @@ export function StudioLayout(): React.JSX.Element {
+     anchor.click();
+     URL.revokeObjectURL(url);
+   }, [document]);
+-
+   const handleDownloadZip = useCallback(() => {
+     const result = compileStream.result;
+     if (!result || isZipping) return;
+@@ -171,9 +183,7 @@ export function StudioLayout(): React.JSX.Element {
+       })
+       .finally(() => setIsZipping(false));
+   }, [compileStream.result, document.metadata.title, isZipping, toast]);
+-
+   const handleImportClick = useCallback(() => fileInputRef.current?.click(), []);
+-
+   const handleImportFile = useCallback(
+     (e: React.ChangeEvent<HTMLInputElement>) => {
+       const file = e.target.files?.[0];
+@@ -206,10 +216,14 @@ export function StudioLayout(): React.JSX.Element {
+     },
+     [loadDocument, toast]
+   );
+-
+   useEffect(() => {
+     const handleKeyDown = (e: KeyboardEvent): void => {
+       const isMeta = e.metaKey || e.ctrlKey;
++      if (isMeta && e.key.toLowerCase() === 's') {
++        e.preventDefault();
++        void autosave.saveNow();
++        return;
++      }
+       if (!isMeta || e.key.toLowerCase() !== 'z') return;
+       const target = e.target as HTMLElement | null;
+       const isEditable =
+@@ -223,13 +237,30 @@ export function StudioLayout(): React.JSX.Element {
+     };
+     window.addEventListener('keydown', handleKeyDown);
+     return () => window.removeEventListener('keydown', handleKeyDown);
+-  }, [undo, redo]);
+-
++  }, [undo, redo, autosave]);
+   return (
+     <div className="flex h-screen flex-col overflow-hidden bg-app text-text-primary">
+       <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border-default bg-surface px-4 py-2">
+-        <TitleField />
++        <div className="flex items-center gap-1">
++          <Tooltip>
++            <TooltipTrigger asChild>
++              <Button type="button" size="icon" onClick={() => router.push('/dashboard')}>
++                <LayoutGrid size={13} />
++              </Button>
++            </TooltipTrigger>
++            <TooltipContent>Back to dashboard</TooltipContent>
++          </Tooltip>
++          <TitleField />
++        </div>
+         <div className="flex items-center gap-2">
++          {layoutId && (
++            <SaveStatusIndicator
++              status={autosave.status}
++              error={autosave.error}
++              lastSavedAt={autosave.lastSavedAt}
++              onRetry={() => void autosave.saveNow()}
++            />
++          )}
+           <input
+             ref={fileInputRef}
+             type="file"
+@@ -267,6 +298,9 @@ export function StudioLayout(): React.JSX.Element {
+                 : 'Compile a target first to enable this'}
+             </TooltipContent>
+           </Tooltip>
++          <div className="ml-1 border-l border-border-default pl-2">
++            <UserButton afterSignOutUrl="/login" />
++          </div>
+         </div>
+       </header>
+       <div className="flex flex-1 overflow-hidden">
+@@ -331,5 +365,4 @@ export function StudioLayout(): React.JSX.Element {
+     </div>
+   );
+ }
+-
+-export default StudioLayout;
++export default StudioLayout;
+\ No newline at end of file
+diff --git a/lib/layout/resolver.ts b/lib/layout/resolver.ts
+index 2ab6763..aeb744f 100644
+--- a/lib/layout/resolver.ts
++++ b/lib/layout/resolver.ts
+@@ -1,123 +1,66 @@
+-// lib/layout/resolver.ts
+-//
+-// Phase 6.0 — the load-bearing fix described in DRAWLAYOUT_MASTER_GUIDELINE.md
+-// Section 3 / Section 7 / Phase 6. This is the ONLY place that writes to
+-// `LayoutASTNode.position`. Everything downstream (canvas drag/resize,
+-// resize handles, freehand anchoring, the future component/responsive
+-// systems) reads positions from here rather than re-deriving them.
+-//
+-// Engine choice: Yoga (facebook/yoga via the `yoga-layout` WASM package).
+-// Yoga only implements flexbox, not CSS Grid, so `display: 'grid'` nodes
+-// are resolved with a small dedicated grid pass (resolveGridChildren) and
+-// every other display mode goes through a real Yoga tree.
+-
+-// The `/load` subpath (rather than the package root) is used deliberately:
+-// yoga-layout's root entry point relies on top-level await inside the
+-// package itself, which isn't guaranteed to be supported by every bundler
+-// target this project may ship to (see the package's own docs). `/load`
+-// exposes an explicit async `loadYoga()` instead.
+ import { loadYoga } from 'yoga-layout/load';
+ import type { Yoga as YogaAPI, Node as YogaNodeHandle } from 'yoga-layout/load';
+ import type {
++  Breakpoint,
+   LayoutASTNode,
+   LayoutProps,
+   ResolvedPosition,
+   SpacingValue,
+ } from '@/types/ast';
+ import { isOverlayNode } from '@/types/ast';
+-
+-// --- Yoga singleton (WASM module loads once per runtime) -------------------
+-
++import { effectiveLayoutProps } from '@/lib/ast/responsive';
+ type YogaModule = YogaAPI;
+-
+ let yogaModulePromise: Promise<YogaModule> | null = null;
+-
+ export function getYoga(): Promise<YogaModule> {
+   if (!yogaModulePromise) {
+     yogaModulePromise = loadYoga();
+   }
+   return yogaModulePromise;
+ }
+-
+-// --- Public types ------------------------------------------------------------
+-
+ export interface ResolveViewport {
+   width: number;
+   height: number;
+ }
+-
+-/** node id -> resolved position, in absolute canvas coordinates. */
+ export type ResolvedPositionMap = Record<string, ResolvedPosition>;
+-
+ export interface ResolveLayoutResult {
+   positions: ResolvedPositionMap;
+ }
+-
+-// Fallback intrinsic sizing for leaf/instance nodes that don't specify an
+-// explicit numeric width/height — keeps the resolver total (never throws,
+-// never leaves a node unpositioned) even for a freshly-added node whose
+-// layoutProps haven't been fully specified by the user yet.
+ const DEFAULT_LEAF_WIDTH = 120;
+ const DEFAULT_LEAF_HEIGHT = 40;
+ const DEFAULT_GRID_ROW_HEIGHT = 100;
+-
+-/**
+- * Resolves cached `position` for every structural node under `root`,
+- * anchored to a `viewport`-sized canvas. Overlay nodes (freehand) are left
+- * untouched — their position is primary, not derived — and are simply
+- * copied through to the result map as-is.
+- *
+- * This function is pure: it does not mutate `root`. Callers (typically a
+- * Zustand action) are responsible for writing the returned positions back
+- * onto the AST document.
+- */
+ export async function resolveLayout(
+   root: LayoutASTNode,
+-  viewport: ResolveViewport
++  viewport: ResolveViewport,
++  activeBreakpoint: Breakpoint | null = null
+ ): Promise<ResolveLayoutResult> {
+   const Yoga = await getYoga();
+   const positions: ResolvedPositionMap = {};
+-
+-  const rootWidth = resolveRootDimension(root.layoutProps.width, viewport.width);
+-  const rootHeight = resolveRootDimension(root.layoutProps.height, viewport.height);
++  const rootProps = effectiveLayoutProps(root, activeBreakpoint);
++  const rootWidth = resolveRootDimension(rootProps.width, viewport.width);
++  const rootHeight = resolveRootDimension(rootProps.height, viewport.height);
+   positions[root.id] = { x: 0, y: 0, width: rootWidth, height: rootHeight };
+-
+-  resolveSubtree(root, positions, Yoga);
+-
++  resolveSubtree(root, positions, Yoga, activeBreakpoint);
+   return { positions };
+ }
+-
+ function resolveRootDimension(
+   value: LayoutProps['width'] | LayoutProps['height'],
+   viewportSize: number
+ ): number {
+   if (typeof value === 'number') return value;
+-  return viewportSize; // 'auto' and 'full' both anchor to the viewport at the root
++  return viewportSize;
+ }
+-
+-/**
+- * Lays out `node`'s direct children within `node`'s already-resolved box
+- * (positions[node.id] must already be set by the caller), then recurses
+- * into each child that itself has children. Dispatches to the manual grid
+- * pass for `display: 'grid'`, and to a real Yoga tree otherwise.
+- */
+ function resolveSubtree(
+   node: LayoutASTNode,
+   positions: ResolvedPositionMap,
+-  Yoga: YogaModule
++  Yoga: YogaModule,
++  activeBreakpoint: Breakpoint | null
+ ): void {
+   const children = node.children;
+   if (!children || children.length === 0) return;
+-
+   const nodeBox = positions[node.id];
+-  if (!nodeBox) return; // defensive — should never happen given the call order below
+-
++  if (!nodeBox) return;
+   const flowChildren = children.filter((child) => !isOverlayNode(child));
+   const overlayChildren = children.filter(isOverlayNode);
+-
+-  // Overlays: position is primary. Pass through the node's own recorded
+-  // position if present; otherwise anchor a zero-size box so every node id
+-  // still has an entry in the map.
+   for (const overlay of overlayChildren) {
+     positions[overlay.id] = overlay.position ?? {
+       x: nodeBox.x,
+@@ -126,47 +69,39 @@ function resolveSubtree(
+       height: 0,
+     };
+   }
+-
+   if (flowChildren.length === 0) return;
+-
+-  if (node.layoutProps.display === 'grid') {
+-    resolveGridChildren(node, flowChildren, nodeBox, positions);
++  const nodeProps = effectiveLayoutProps(node, activeBreakpoint);
++  if (nodeProps.display === 'grid') {
++    resolveGridChildren(nodeProps, flowChildren, nodeBox, positions, activeBreakpoint);
+   } else {
+-    resolveFlexChildren(node, flowChildren, nodeBox, positions, Yoga);
++    resolveFlexChildren(nodeProps, flowChildren, nodeBox, positions, Yoga, activeBreakpoint);
+   }
+-
+-  // Recurse into every flow child that itself has children.
+   for (const child of flowChildren) {
+     if (child.children && child.children.length > 0) {
+-      resolveSubtree(child, positions, Yoga);
++      resolveSubtree(child, positions, Yoga, activeBreakpoint);
+     }
+   }
+ }
+-
+-// --- Flex / block pass (Yoga) -----------------------------------------------
+-
+ function resolveFlexChildren(
+-  node: LayoutASTNode,
++  nodeProps: LayoutProps,
+   flowChildren: LayoutASTNode[],
+   nodeBox: ResolvedPosition,
+   positions: ResolvedPositionMap,
+-  Yoga: YogaModule
++  Yoga: YogaModule,
++  activeBreakpoint: Breakpoint | null
+ ): void {
+   const yogaRoot = Yoga.Node.create();
+   try {
+     yogaRoot.setWidth(nodeBox.width);
+     yogaRoot.setHeight(nodeBox.height);
+-    applyContainerProps(yogaRoot, node.layoutProps, Yoga);
+-
++    applyContainerProps(yogaRoot, nodeProps, Yoga);
+     const yogaChildren = flowChildren.map((child) => {
+       const yogaChild = Yoga.Node.create();
+-      applyChildDimensions(yogaChild, child.layoutProps, Yoga);
++      applyChildDimensions(yogaChild, effectiveLayoutProps(child, activeBreakpoint), Yoga);
+       return yogaChild;
+     });
+     yogaChildren.forEach((yogaChild, index) => yogaRoot.insertChild(yogaChild, index));
+-
+     yogaRoot.calculateLayout(nodeBox.width, nodeBox.height, Yoga.DIRECTION_LTR);
+-
+     flowChildren.forEach((child, index) => {
+       const computed = yogaChildren[index].getComputedLayout();
+       positions[child.id] = {
+@@ -177,11 +112,9 @@ function resolveFlexChildren(
+       };
+     });
+   } finally {
+-    // Yoga nodes are WASM-backed and not garbage collected automatically.
+     yogaRoot.freeRecursive();
+   }
+ }
+-
+ function applyContainerProps(
+   yogaNode: YogaNodeHandle,
+   props: LayoutProps,
+@@ -199,7 +132,6 @@ function applyContainerProps(
+   applySpacing(yogaNode, 'setPadding', props.padding, Yoga);
+   applySpacing(yogaNode, 'setMargin', props.margin, Yoga);
+ }
+-
+ function applyChildDimensions(
+   yogaNode: YogaNodeHandle,
+   props: LayoutProps,
+@@ -208,13 +140,7 @@ function applyChildDimensions(
+   applySize(yogaNode, 'setWidth', 'setWidthPercent', 'setWidthAuto', props.width, DEFAULT_LEAF_WIDTH, Yoga);
+   applySize(yogaNode, 'setHeight', 'setHeightPercent', 'setHeightAuto', props.height, DEFAULT_LEAF_HEIGHT, Yoga);
+   applySpacing(yogaNode, 'setMargin', props.margin, Yoga);
+-  // A child that is itself a flex/grid container still needs its own
+-  // internal alignment/gap so a *nested* resolveSubtree call (which builds
+-  // a fresh Yoga tree scoped to that child) produces the right result —
+-  // that happens one level down, driven by resolveSubtree's recursion, not
+-  // here. Here we only need this child's own box within its parent.
+ }
+-
+ function applySize(
+   yogaNode: YogaNodeHandle,
+   setPx: 'setWidth' | 'setHeight',
+@@ -236,7 +162,6 @@ function applySize(
+     (yogaNode[setPx] as (v: number) => void)(value);
+   }
+ }
+-
+ function applySpacing(
+   yogaNode: YogaNodeHandle,
+   setter: 'setPadding' | 'setMargin',
+@@ -263,7 +188,6 @@ function applySpacing(
+   fn(Yoga.EDGE_BOTTOM, bottom);
+   fn(Yoga.EDGE_LEFT, left);
+ }
+-
+ function mapMainAlignment(
+   alignment: LayoutProps['alignment'],
+   Yoga: YogaModule
+@@ -282,7 +206,6 @@ function mapMainAlignment(
+       return Yoga.JUSTIFY_FLEX_START;
+   }
+ }
+-
+ function mapCrossAlignment(
+   crossAlignment: LayoutProps['crossAlignment'],
+   Yoga: YogaModule
+@@ -297,38 +220,30 @@ function mapCrossAlignment(
+     case 'start':
+       return Yoga.ALIGN_FLEX_START;
+     default:
+-      return Yoga.ALIGN_STRETCH; // CSS-familiar default cross-axis behavior
++      return Yoga.ALIGN_STRETCH;
+   }
+ }
+-
+-// --- Grid pass (manual — Yoga has no CSS Grid mode) -------------------------
+-
+ function resolveGridChildren(
+-  node: LayoutASTNode,
++  nodeProps: LayoutProps,
+   flowChildren: LayoutASTNode[],
+   nodeBox: ResolvedPosition,
+-  positions: ResolvedPositionMap
++  positions: ResolvedPositionMap,
++  activeBreakpoint: Breakpoint | null
+ ): void {
+-  const props = node.layoutProps;
+-  const cols = Math.max(1, props.gridCols ?? 1);
+-  const gap = props.gap ?? 0;
+-  const [padTop, padRight, padBottom, padLeft] = spacingToQuad(props.padding);
+-
++  const cols = Math.max(1, nodeProps.gridCols ?? 1);
++  const gap = nodeProps.gap ?? 0;
++  const [padTop, padRight, padBottom, padLeft] = spacingToQuad(nodeProps.padding);
+   const contentWidth = Math.max(0, nodeBox.width - padLeft - padRight);
+   const colWidth =
+     cols > 0 ? (contentWidth - gap * (cols - 1)) / cols : contentWidth;
+-
+   flowChildren.forEach((child, index) => {
++    const childProps = effectiveLayoutProps(child, activeBreakpoint);
+     const col = index % cols;
+     const row = Math.floor(index / cols);
+     const rowHeight =
+-      typeof child.layoutProps.height === 'number'
+-        ? child.layoutProps.height
+-        : DEFAULT_GRID_ROW_HEIGHT;
+-
++      typeof childProps.height === 'number' ? childProps.height : DEFAULT_GRID_ROW_HEIGHT;
+     const x = nodeBox.x + padLeft + col * (colWidth + gap);
+     const y = nodeBox.y + padTop + row * (rowHeight + gap);
+-
+     positions[child.id] = {
+       x,
+       y,
+@@ -336,8 +251,8 @@ function resolveGridChildren(
+       height: Math.max(0, rowHeight),
+     };
+   });
++  void padBottom;
+ }
+-
+ function spacingToQuad(
+   value: SpacingValue | undefined
+ ): [number, number, number, number] {
+diff --git a/store/useCanvasStore.ts b/store/useCanvasStore.ts
+index 2a36d6c..7e65289 100644
+--- a/store/useCanvasStore.ts
++++ b/store/useCanvasStore.ts
+@@ -4,6 +4,7 @@ import { immer } from 'zustand/middleware/immer';
+ import { enableMapSet } from 'immer';
+ import type {
+   ASTNodeType,
++  Breakpoint,
+   ComponentDefinition,
+   FrameworkTarget,
+   FreehandTool,
+@@ -99,6 +100,12 @@ function touchUpdatedAt(doc: LayoutASTDocument): void {
+ function clamp(value: number, min: number, max: number): number {
+   return Math.min(max, Math.max(min, value));
+ }
++function pruneUndefinedKeys<T extends Record<string, unknown>>(obj: T): T {
++  (Object.keys(obj) as (keyof T)[]).forEach((key) => {
++    if (obj[key] === undefined) delete obj[key];
++  });
++  return obj;
++}
+ export type ToolMode = 'select' | 'pen' | 'eraser';
+ const DEFAULT_STROKE_COLOR = '#fb7185';
+ const DEFAULT_STROKE_WIDTH = 3;
+@@ -147,6 +154,18 @@ export interface CanvasState {
+   activeTool: ToolMode;
+   strokeColor: string;
+   strokeWidth: number;
++  // --- Phase 13: responsive design layer ---
++  // `null` means "base/authoring view" — no breakpoint override active.
++  // When set, `updateNodeProps` writes to that breakpoint's override instead
++  // of the node's base layoutProps (see Section 6/7 of the master guideline).
++  activeBreakpoint: Breakpoint | null;
++  setActiveBreakpoint: (breakpoint: Breakpoint | null) => void;
++  setResponsiveOverride: (
++    nodeId: string,
++    breakpoint: Breakpoint,
++    patch: Partial<LayoutProps>
++  ) => void;
++  clearResponsiveOverride: (nodeId: string, breakpoint: Breakpoint) => void;
+   setActiveTool: (tool: ToolMode) => void;
+   setStrokeColor: (color: string) => void;
+   setStrokeWidth: (width: number) => void;
+@@ -208,6 +227,50 @@ export const useCanvasStore = create<CanvasState>()(
+       activeTool: 'select',
+       strokeColor: DEFAULT_STROKE_COLOR,
+       strokeWidth: DEFAULT_STROKE_WIDTH,
++      activeBreakpoint: null,
++      setActiveBreakpoint: (breakpoint) =>
++        set(
++          (state) => {
++            state.activeBreakpoint = breakpoint;
++          },
++          false,
++          'canvas/setActiveBreakpoint'
++        ),
++      setResponsiveOverride: (nodeId, breakpoint, patch) =>
++        set(
++          (state) => {
++            const node = findNode(state.document.root, nodeId);
++            if (!node) return;
++            pushHistory(state);
++            const current = node.responsive?.[breakpoint] ?? {};
++            const merged = pruneUndefinedKeys({ ...current, ...patch } as Partial<LayoutProps>);
++            if (Object.keys(merged).length === 0) {
++              if (node.responsive) {
++                delete node.responsive[breakpoint];
++                if (Object.keys(node.responsive).length === 0) node.responsive = undefined;
++              }
++            } else {
++              if (!node.responsive) node.responsive = {};
++              node.responsive[breakpoint] = merged;
++            }
++            touchUpdatedAt(state.document);
++          },
++          false,
++          'canvas/setResponsiveOverride'
++        ),
++      clearResponsiveOverride: (nodeId, breakpoint) =>
++        set(
++          (state) => {
++            const node = findNode(state.document.root, nodeId);
++            if (!node?.responsive?.[breakpoint]) return;
++            pushHistory(state);
++            delete node.responsive[breakpoint];
++            if (Object.keys(node.responsive).length === 0) node.responsive = undefined;
++            touchUpdatedAt(state.document);
++          },
++          false,
++          'canvas/clearResponsiveOverride'
++        ),
+       setActiveTool: (tool) =>
+         set(
+           (state) => {
+@@ -440,7 +503,24 @@ export const useCanvasStore = create<CanvasState>()(
+             const node = findNode(state.document.root, id);
+             if (!node) return;
+             pushHistory(state);
+-            node.layoutProps = { ...node.layoutProps, ...layoutProps };
++            if (state.activeBreakpoint) {
++              // Phase 13: while a breakpoint preview is active, edits go to that
++              // breakpoint's override instead of the node's base layoutProps.
++              const bp = state.activeBreakpoint;
++              const current = node.responsive?.[bp] ?? {};
++              const merged = pruneUndefinedKeys({ ...current, ...layoutProps } as Partial<LayoutProps>);
++              if (Object.keys(merged).length === 0) {
++                if (node.responsive) {
++                  delete node.responsive[bp];
++                  if (Object.keys(node.responsive).length === 0) node.responsive = undefined;
++                }
++              } else {
++                if (!node.responsive) node.responsive = {};
++                node.responsive[bp] = merged;
++              }
++            } else {
++              node.layoutProps = { ...node.layoutProps, ...layoutProps };
++            }
+             touchUpdatedAt(state.document);
+           },
+           false,

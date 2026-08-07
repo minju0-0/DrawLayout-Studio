@@ -11,6 +11,7 @@ import type { SnapBox, SnapGuide } from '@/lib/canvas/snapping';
 import { COMPONENT_DRAG_MIME_TYPE } from '@/lib/canvas/dnd';
 import { colors, getNodeTypeColor } from '@/lib/design/tokens';
 import { CanvasControls } from '@/components/canvas/CanvasControls';
+import { BreakpointSwitcher } from '@/components/canvas/BreakpointSwitcher';
 import { PenToolbar } from '@/components/canvas/PenToolbar';
 import { isContainerNode, isOverlayNode } from '@/types/ast';
 import type { LayoutASTNode, ResolvedPosition } from '@/types/ast';
@@ -685,6 +686,7 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
         className="absolute bottom-3 left-3 z-10"
       />
       <PenToolbar className="absolute left-3 top-3 z-10" />
+      <BreakpointSwitcher className="absolute right-3 top-3 z-10" />
       {resolved.error && (
         <div className="absolute right-3 top-3 z-10 max-w-xs rounded-md border border-danger/30 bg-danger-muted px-3 py-2 text-xs text-danger shadow-md">
           Layout resolution failed: {resolved.error}

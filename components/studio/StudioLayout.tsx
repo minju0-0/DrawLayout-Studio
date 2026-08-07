@@ -1,17 +1,20 @@
 'use client';
-
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
+import { UserButton } from '@clerk/nextjs';
 import {
   Boxes,
   Download,
   FileArchive,
   FilePlus2,
   FolderUp,
+  LayoutGrid,
   Pencil,
 } from 'lucide-react';
 import { useCanvasStore } from '@/store/useCanvasStore';
 import { useCompileStream } from '@/lib/compiler/useCompileStream';
+import { useAutosave } from '@/lib/persistence/useAutosave';
 import { downloadCompiledProjectZip } from '@/lib/exporter/zip';
 import { useToast } from '@/hooks/use-toast';
 import { NodeToolbar } from '@/components/canvas/NodeToolbar';
@@ -25,26 +28,23 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { CanvasSkeleton } from '@/components/ui/skeleton';
-import type { FrameworkTarget } from '@/types/ast';
+import { SaveStatusIndicator } from '@/components/studio/SaveStatusIndicator';
+import type { FrameworkTarget, LayoutASTDocument } from '@/types/ast';
 import type { VectorCanvasProps } from '@/components/canvas/VectorCanvas';
-
 const VectorCanvas = dynamic<VectorCanvasProps>(
   () => import('@/components/canvas/VectorCanvas').then((mod) => mod.VectorCanvas),
   { ssr: false, loading: () => <CanvasSkeleton /> }
 );
-
 interface ElementSize {
   width: number;
   height: number;
 }
-
 function useElementSize<T extends HTMLElement>(): {
   ref: React.RefObject<T | null>;
   size: ElementSize;
 } {
   const ref = useRef<T | null>(null);
   const [size, setSize] = useState<ElementSize>({ width: 0, height: 0 });
-
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -59,20 +59,16 @@ function useElementSize<T extends HTMLElement>(): {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-
   return { ref, size };
 }
-
 function TitleField(): React.JSX.Element {
   const title = useCanvasStore((state) => state.document.metadata.title);
   const renameLayout = useCanvasStore((state) => state.renameLayout);
   const [draft, setDraft] = useState(title);
   const [isEditing, setIsEditing] = useState(false);
-
   useEffect(() => {
     if (!isEditing) setDraft(title);
   }, [title, isEditing]);
-
   const commit = useCallback(() => {
     const trimmed = draft.trim();
     if (trimmed.length > 0 && trimmed !== title) {
@@ -82,7 +78,6 @@ function TitleField(): React.JSX.Element {
     }
     setIsEditing(false);
   }, [draft, title, renameLayout]);
-
   if (isEditing) {
     return (
       <input
@@ -101,7 +96,6 @@ function TitleField(): React.JSX.Element {
       />
     );
   }
-
   return (
     <button
       type="button"
@@ -114,36 +108,55 @@ function TitleField(): React.JSX.Element {
     </button>
   );
 }
-
-export function StudioLayout(): React.JSX.Element {
+export interface StudioLayoutProps {
+  layoutId?: string;
+  initialDocument?: LayoutASTDocument;
+}
+export function StudioLayout({ layoutId, initialDocument }: StudioLayoutProps = {}): React.JSX.Element {
+  const router = useRouter();
   const document = useCanvasStore((state) => state.document);
   const resetDocument = useCanvasStore((state) => state.resetDocument);
   const loadDocument = useCanvasStore((state) => state.loadDocument);
   const undo = useCanvasStore((state) => state.undo);
   const redo = useCanvasStore((state) => state.redo);
-
   const [compileTarget, setCompileTarget] = useState<FrameworkTarget>(
-    document.metadata.targetFramework
+    initialDocument?.metadata.targetFramework ?? document.metadata.targetFramework
   );
-
   const compileStream = useCompileStream();
   const { compile } = compileStream;
   const { toast } = useToast();
-
   const [isNewLayoutDialogOpen, setIsNewLayoutDialogOpen] = useState(false);
   const [isZipping, setIsZipping] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { ref: canvasWrapRef, size: canvasSize } = useElementSize<HTMLDivElement>();
-
+  const hydratedRef = useRef(false);
+  useEffect(() => {
+    if (hydratedRef.current || !initialDocument) return;
+    hydratedRef.current = true;
+    const result = loadDocument(initialDocument);
+    if (result.success) {
+      setCompileTarget(initialDocument.metadata.targetFramework);
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Could not load layout',
+        description: result.error ?? 'The saved document failed validation.',
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialDocument]);
+  const autosave = useAutosave({
+    layoutId: layoutId ?? null,
+    document,
+    enabled: hydratedRef.current || !initialDocument,
+  });
   const handleCompile = useCallback(() => {
     void compile(document, compileTarget);
   }, [compile, document, compileTarget]);
-
   const handleConfirmNewLayout = useCallback(() => {
     resetDocument(compileTarget);
     toast({ title: 'New layout started', description: 'Canvas cleared — undo history preserved.' });
   }, [resetDocument, compileTarget, toast]);
-
   const handleExport = useCallback(() => {
     const blob = new Blob([JSON.stringify(document, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -156,7 +169,6 @@ export function StudioLayout(): React.JSX.Element {
     anchor.click();
     URL.revokeObjectURL(url);
   }, [document]);
-
   const handleDownloadZip = useCallback(() => {
     const result = compileStream.result;
     if (!result || isZipping) return;
@@ -171,9 +183,7 @@ export function StudioLayout(): React.JSX.Element {
       })
       .finally(() => setIsZipping(false));
   }, [compileStream.result, document.metadata.title, isZipping, toast]);
-
   const handleImportClick = useCallback(() => fileInputRef.current?.click(), []);
-
   const handleImportFile = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -206,10 +216,14 @@ export function StudioLayout(): React.JSX.Element {
     },
     [loadDocument, toast]
   );
-
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
       const isMeta = e.metaKey || e.ctrlKey;
+      if (isMeta && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void autosave.saveNow();
+        return;
+      }
       if (!isMeta || e.key.toLowerCase() !== 'z') return;
       const target = e.target as HTMLElement | null;
       const isEditable =
@@ -223,13 +237,30 @@ export function StudioLayout(): React.JSX.Element {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [undo, redo]);
-
+  }, [undo, redo, autosave]);
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-app text-text-primary">
       <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border-default bg-surface px-4 py-2">
-        <TitleField />
+        <div className="flex items-center gap-1">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button type="button" size="icon" onClick={() => router.push('/dashboard')}>
+                <LayoutGrid size={13} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Back to dashboard</TooltipContent>
+          </Tooltip>
+          <TitleField />
+        </div>
         <div className="flex items-center gap-2">
+          {layoutId && (
+            <SaveStatusIndicator
+              status={autosave.status}
+              error={autosave.error}
+              lastSavedAt={autosave.lastSavedAt}
+              onRetry={() => void autosave.saveNow()}
+            />
+          )}
           <input
             ref={fileInputRef}
             type="file"
@@ -267,6 +298,9 @@ export function StudioLayout(): React.JSX.Element {
                 : 'Compile a target first to enable this'}
             </TooltipContent>
           </Tooltip>
+          <div className="ml-1 border-l border-border-default pl-2">
+            <UserButton afterSignOutUrl="/login" />
+          </div>
         </div>
       </header>
       <div className="flex flex-1 overflow-hidden">
@@ -331,5 +365,4 @@ export function StudioLayout(): React.JSX.Element {
     </div>
   );
 }
-
 export default StudioLayout;

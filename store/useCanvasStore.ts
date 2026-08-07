@@ -4,6 +4,7 @@ import { immer } from 'zustand/middleware/immer';
 import { enableMapSet } from 'immer';
 import type {
   ASTNodeType,
+  Breakpoint,
   ComponentDefinition,
   FrameworkTarget,
   FreehandTool,
@@ -99,6 +100,12 @@ function touchUpdatedAt(doc: LayoutASTDocument): void {
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
+function pruneUndefinedKeys<T extends Record<string, unknown>>(obj: T): T {
+  (Object.keys(obj) as (keyof T)[]).forEach((key) => {
+    if (obj[key] === undefined) delete obj[key];
+  });
+  return obj;
+}
 export type ToolMode = 'select' | 'pen' | 'eraser';
 const DEFAULT_STROKE_COLOR = '#fb7185';
 const DEFAULT_STROKE_WIDTH = 3;
@@ -147,6 +154,18 @@ export interface CanvasState {
   activeTool: ToolMode;
   strokeColor: string;
   strokeWidth: number;
+  // --- Phase 13: responsive design layer ---
+  // `null` means "base/authoring view" — no breakpoint override active.
+  // When set, `updateNodeProps` writes to that breakpoint's override instead
+  // of the node's base layoutProps (see Section 6/7 of the master guideline).
+  activeBreakpoint: Breakpoint | null;
+  setActiveBreakpoint: (breakpoint: Breakpoint | null) => void;
+  setResponsiveOverride: (
+    nodeId: string,
+    breakpoint: Breakpoint,
+    patch: Partial<LayoutProps>
+  ) => void;
+  clearResponsiveOverride: (nodeId: string, breakpoint: Breakpoint) => void;
   setActiveTool: (tool: ToolMode) => void;
   setStrokeColor: (color: string) => void;
   setStrokeWidth: (width: number) => void;
@@ -208,6 +227,50 @@ export const useCanvasStore = create<CanvasState>()(
       activeTool: 'select',
       strokeColor: DEFAULT_STROKE_COLOR,
       strokeWidth: DEFAULT_STROKE_WIDTH,
+      activeBreakpoint: null,
+      setActiveBreakpoint: (breakpoint) =>
+        set(
+          (state) => {
+            state.activeBreakpoint = breakpoint;
+          },
+          false,
+          'canvas/setActiveBreakpoint'
+        ),
+      setResponsiveOverride: (nodeId, breakpoint, patch) =>
+        set(
+          (state) => {
+            const node = findNode(state.document.root, nodeId);
+            if (!node) return;
+            pushHistory(state);
+            const current = node.responsive?.[breakpoint] ?? {};
+            const merged = pruneUndefinedKeys({ ...current, ...patch } as Partial<LayoutProps>);
+            if (Object.keys(merged).length === 0) {
+              if (node.responsive) {
+                delete node.responsive[breakpoint];
+                if (Object.keys(node.responsive).length === 0) node.responsive = undefined;
+              }
+            } else {
+              if (!node.responsive) node.responsive = {};
+              node.responsive[breakpoint] = merged;
+            }
+            touchUpdatedAt(state.document);
+          },
+          false,
+          'canvas/setResponsiveOverride'
+        ),
+      clearResponsiveOverride: (nodeId, breakpoint) =>
+        set(
+          (state) => {
+            const node = findNode(state.document.root, nodeId);
+            if (!node?.responsive?.[breakpoint]) return;
+            pushHistory(state);
+            delete node.responsive[breakpoint];
+            if (Object.keys(node.responsive).length === 0) node.responsive = undefined;
+            touchUpdatedAt(state.document);
+          },
+          false,
+          'canvas/clearResponsiveOverride'
+        ),
       setActiveTool: (tool) =>
         set(
           (state) => {
@@ -440,7 +503,24 @@ export const useCanvasStore = create<CanvasState>()(
             const node = findNode(state.document.root, id);
             if (!node) return;
             pushHistory(state);
-            node.layoutProps = { ...node.layoutProps, ...layoutProps };
+            if (state.activeBreakpoint) {
+              // Phase 13: while a breakpoint preview is active, edits go to that
+              // breakpoint's override instead of the node's base layoutProps.
+              const bp = state.activeBreakpoint;
+              const current = node.responsive?.[bp] ?? {};
+              const merged = pruneUndefinedKeys({ ...current, ...layoutProps } as Partial<LayoutProps>);
+              if (Object.keys(merged).length === 0) {
+                if (node.responsive) {
+                  delete node.responsive[bp];
+                  if (Object.keys(node.responsive).length === 0) node.responsive = undefined;
+                }
+              } else {
+                if (!node.responsive) node.responsive = {};
+                node.responsive[bp] = merged;
+              }
+            } else {
+              node.layoutProps = { ...node.layoutProps, ...layoutProps };
+            }
             touchUpdatedAt(state.document);
           },
           false,
