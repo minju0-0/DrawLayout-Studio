@@ -1,3 +1,4 @@
+// lib/layout/resolver.ts
 import { loadYoga } from 'yoga-layout/load';
 import type { Yoga as YogaAPI, Node as YogaNodeHandle } from 'yoga-layout/load';
 import type {
@@ -151,15 +152,15 @@ function applySize(
   _Yoga: YogaModule
 ): void {
   if (value === 'full') {
-    (yogaNode[setPercent] as (v: number) => void)(100);
+    yogaNode[setPercent](100);
   } else if (value === 'auto' || value == null) {
     if (typeof (yogaNode as unknown as Record<string, unknown>)[setAuto] === 'function') {
-      (yogaNode[setAuto] as () => void)();
+      yogaNode[setAuto]();
     } else {
-      (yogaNode[setPx] as (v: number) => void)(fallbackPx);
+      yogaNode[setPx](fallbackPx);
     }
   } else {
-    (yogaNode[setPx] as (v: number) => void)(value);
+    yogaNode[setPx](value);
   }
 }
 function applySpacing(
@@ -169,24 +170,31 @@ function applySpacing(
   Yoga: YogaModule
 ): void {
   if (value == null) return;
-  const fn = yogaNode[setter] as (edge: number, v: number) => void;
+  // IMPORTANT: do not do `const fn = yogaNode[setter]` and call `fn(...)`
+  // afterwards. yoga-layout's WASM (embind) node methods are bound to the
+  // underlying native instance through `this` — detaching the method from
+  // `yogaNode` before invoking it drops that binding, and calling it with
+  // `this === undefined` throws inside Yoga's minified glue code (surfaces
+  // as a cryptic "undefined is not an object (evaluating '...')" TypeError,
+  // not a helpful one). Always invoke as `yogaNode[setter](...)` so `this`
+  // stays bound to `yogaNode`.
   if (typeof value === 'number') {
-    fn(Yoga.EDGE_ALL, value);
+    yogaNode[setter](Yoga.EDGE_ALL, value);
     return;
   }
   if (value.length === 2) {
     const [vertical, horizontal] = value;
-    fn(Yoga.EDGE_TOP, vertical);
-    fn(Yoga.EDGE_BOTTOM, vertical);
-    fn(Yoga.EDGE_LEFT, horizontal);
-    fn(Yoga.EDGE_RIGHT, horizontal);
+    yogaNode[setter](Yoga.EDGE_TOP, vertical);
+    yogaNode[setter](Yoga.EDGE_BOTTOM, vertical);
+    yogaNode[setter](Yoga.EDGE_LEFT, horizontal);
+    yogaNode[setter](Yoga.EDGE_RIGHT, horizontal);
     return;
   }
   const [top, right, bottom, left] = value;
-  fn(Yoga.EDGE_TOP, top);
-  fn(Yoga.EDGE_RIGHT, right);
-  fn(Yoga.EDGE_BOTTOM, bottom);
-  fn(Yoga.EDGE_LEFT, left);
+  yogaNode[setter](Yoga.EDGE_TOP, top);
+  yogaNode[setter](Yoga.EDGE_RIGHT, right);
+  yogaNode[setter](Yoga.EDGE_BOTTOM, bottom);
+  yogaNode[setter](Yoga.EDGE_LEFT, left);
 }
 function mapMainAlignment(
   alignment: LayoutProps['alignment'],
@@ -263,4 +271,4 @@ function spacingToQuad(
     return [vertical, horizontal, vertical, horizontal];
   }
   return value;
-}
+} 

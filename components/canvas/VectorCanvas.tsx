@@ -1,5 +1,4 @@
 'use client';
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Stage, Layer, Rect, Text, Line } from 'react-konva';
 import type Konva from 'konva';
@@ -16,25 +15,21 @@ import { PenToolbar } from '@/components/canvas/PenToolbar';
 import { isContainerNode, isOverlayNode } from '@/types/ast';
 import type { LayoutASTNode, ResolvedPosition } from '@/types/ast';
 import { cn } from '@/lib/utils';
-
 const MIN_NODE_SIZE = 20;
 const HANDLE_SCREEN_SIZE = 9;
 const ZOOM_STEP = 1.2;
-
 interface Rect2D {
   x: number;
   y: number;
   width: number;
   height: number;
 }
-
 interface FlatEntry {
   node: LayoutASTNode;
   parent: LayoutASTNode | null;
   siblingIndex: number;
   depth: number;
 }
-
 function flattenTree(root: LayoutASTNode): FlatEntry[] {
   const out: FlatEntry[] = [{ node: root, parent: null, siblingIndex: 0, depth: 0 }];
   const walk = (node: LayoutASTNode, depth: number): void => {
@@ -46,11 +41,9 @@ function flattenTree(root: LayoutASTNode): FlatEntry[] {
   walk(root, 1);
   return out;
 }
-
 function intersects(a: Rect2D, b: Rect2D): boolean {
   return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
-
 function normalizeRect(p1: { x: number; y: number }, p2: { x: number; y: number }): Rect2D {
   return {
     x: Math.min(p1.x, p2.x),
@@ -59,8 +52,6 @@ function normalizeRect(p1: { x: number; y: number }, p2: { x: number; y: number 
     height: Math.abs(p1.y - p2.y),
   };
 }
-
-/** Deepest container-type node (never a leaf or another overlay) whose box contains `pos`. */
 function hitTestContainer(
   pos: { x: number; y: number },
   entries: FlatEntry[],
@@ -81,7 +72,6 @@ function hitTestContainer(
   }
   return best?.id ?? fallbackId;
 }
-
 interface NodeBoxProps {
   entry: FlatEntry;
   box: ResolvedPosition;
@@ -91,11 +81,9 @@ interface NodeBoxProps {
   onSelect: (id: string, additive: boolean) => void;
   onDragEnd: (entry: FlatEntry, e: Konva.KonvaEventObject<DragEvent>) => void;
 }
-
 function NodeBox({ entry, box, isSelected, isRoot, interactive, onSelect, onDragEnd }: NodeBoxProps): React.JSX.Element {
   const { node } = entry;
   const isInstance = node.type === 'component-instance';
-
   const handleClick = useCallback(
     (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
       e.cancelBubble = true;
@@ -104,12 +92,10 @@ function NodeBox({ entry, box, isSelected, isRoot, interactive, onSelect, onDrag
     },
     [node.id, onSelect]
   );
-
   const handleDragEnd = useCallback(
     (e: Konva.KonvaEventObject<DragEvent>) => onDragEnd(entry, e),
     [entry, onDragEnd]
   );
-
   return (
     <>
       <Rect
@@ -142,7 +128,6 @@ function NodeBox({ entry, box, isSelected, isRoot, interactive, onSelect, onDrag
     </>
   );
 }
-
 interface FreehandInkProps {
   node: LayoutASTNode;
   box: ResolvedPosition;
@@ -153,7 +138,6 @@ interface FreehandInkProps {
   onSelect: (id: string, additive: boolean) => void;
   onErase: (id: string) => void;
 }
-
 function FreehandInk({
   node,
   box,
@@ -177,13 +161,10 @@ function FreehandInk({
     },
     [activeTool, node.id, onErase, onSelect]
   );
-
   const handleMouseEnter = useCallback(() => {
     if (activeTool === 'eraser' && erasingRef.current) onErase(node.id);
   }, [activeTool, erasingRef, node.id, onErase]);
-
   if (!stroke) return null;
-
   return (
     <>
       <Line
@@ -218,7 +199,6 @@ function FreehandInk({
     </>
   );
 }
-
 interface ResizeHandlesProps {
   box: ResolvedPosition;
   zoom: number;
@@ -226,13 +206,11 @@ interface ResizeHandlesProps {
   onResizeEnd: (width: number, height: number) => void;
   onGuidesChange: (guides: SnapGuide[]) => void;
 }
-
 function ResizeHandles({ box, zoom, siblings, onResizeEnd, onGuidesChange }: ResizeHandlesProps): React.JSX.Element {
   const size = HANDLE_SCREEN_SIZE / zoom;
   const [live, setLive] = useState<{ width: number; height: number } | null>(null);
   const width = live?.width ?? box.width;
   const height = live?.height ?? box.height;
-
   const snapCandidate = useCallback(
     (candidateWidth: number, candidateHeight: number) => {
       const moving: SnapBox = { id: 'resize-preview', x: box.x, y: box.y, width: candidateWidth, height: candidateHeight };
@@ -245,7 +223,6 @@ function ResizeHandles({ box, zoom, siblings, onResizeEnd, onGuidesChange }: Res
     },
     [box.x, box.y, onGuidesChange, siblings]
   );
-
   const finish = useCallback(
     (finalWidth: number, finalHeight: number) => {
       onResizeEnd(Math.round(Math.max(MIN_NODE_SIZE, finalWidth)), Math.round(Math.max(MIN_NODE_SIZE, finalHeight)));
@@ -254,9 +231,7 @@ function ResizeHandles({ box, zoom, siblings, onResizeEnd, onGuidesChange }: Res
     },
     [onGuidesChange, onResizeEnd]
   );
-
   const handleFill = colors.accent.primary;
-
   return (
     <>
       <Rect
@@ -311,17 +286,14 @@ function ResizeHandles({ box, zoom, siblings, onResizeEnd, onGuidesChange }: Res
     </>
   );
 }
-
 export interface VectorCanvasProps {
   width: number;
   height: number;
   className?: string;
 }
-
 export function VectorCanvas({ width, height, className }: VectorCanvasProps): React.JSX.Element {
   const stageRef = useRef<Konva.Stage>(null);
   const isMarqueeing = useRef(false);
-
   const document = useCanvasStore((state) => state.document);
   const viewport = useCanvasStore((state) => state.viewport);
   const selectedNodeIds = useCanvasStore((state) => state.selectedNodeIds);
@@ -342,19 +314,15 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
   const addComponentInstance = useCanvasStore((state) => state.addComponentInstance);
   const strokeColor = useCanvasStore((state) => state.strokeColor);
   const strokeWidth = useCanvasStore((state) => state.strokeWidth);
-
   const resolved = useResolvedLayout(document.root, width, height);
   const flatEntries = useMemo(() => flattenTree(document.root), [document.root]);
-
   const [marquee, setMarquee] = useState<{ start: { x: number; y: number }; current: { x: number; y: number } } | null>(null);
   const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([]);
-
   const isDrawingRef = useRef(false);
   const drawPointsRef = useRef<number[]>([]);
   const drawParentIdRef = useRef<string>('');
   const [livePoints, setLivePoints] = useState<number[] | null>(null);
   const isErasingRef = useRef(false);
-
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -367,7 +335,6 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [setActiveTool]);
-
   const visibleRect: Rect2D = useMemo(
     () => ({
       x: -viewport.pan.x / viewport.zoom,
@@ -377,7 +344,6 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
     }),
     [viewport.pan.x, viewport.pan.y, viewport.zoom, width, height]
   );
-
   const culledEntries = useMemo(
     () =>
       flatEntries.filter((entry) => {
@@ -388,7 +354,6 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
       }),
     [flatEntries, resolved.positions, visibleRect]
   );
-
   const handleSelect = useCallback(
     (id: string, additive: boolean) => {
       if (additive) toggleNodeSelection(id);
@@ -396,7 +361,6 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
     },
     [selectNode, toggleNodeSelection]
   );
-
   const handleNodeDragEnd = useCallback(
     (entry: FlatEntry, e: Konva.KonvaEventObject<DragEvent>) => {
       const { parent, siblingIndex } = entry;
@@ -421,7 +385,6 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
     },
     [reorderChildren, resolved.positions]
   );
-
   const handleWheel = useCallback(
     (e: Konva.KonvaEventObject<WheelEvent>) => {
       e.evt.preventDefault();
@@ -437,7 +400,6 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
     },
     [panBy, width, height, zoomAt]
   );
-
   const handleStageMouseDown = useCallback(
     (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
       const stage = stageRef.current;
@@ -463,7 +425,6 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
     },
     [activeTool, document.root.id, flatEntries, resolved.positions]
   );
-
   const handleStageMouseMove = useCallback(() => {
     const stage = stageRef.current;
     if (isDrawingRef.current) {
@@ -479,7 +440,6 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
     if (!pos) return;
     setMarquee((m) => (m ? { ...m, current: pos } : m));
   }, []);
-
   const handleStageMouseUp = useCallback(() => {
     if (isDrawingRef.current) {
       isDrawingRef.current = false;
@@ -518,14 +478,12 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
       return null;
     });
   }, [addFreehandNode, clearSelection, flatEntries, resolved.positions, setSelection]);
-
   const containerRef = useRef<HTMLDivElement>(null);
   const handleCanvasDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     if (!e.dataTransfer.types.includes(COMPONENT_DRAG_MIME_TYPE)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
   }, []);
-
   const handleCanvasDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
       const componentId = e.dataTransfer.getData(COMPONENT_DRAG_MIME_TYPE);
@@ -542,13 +500,11 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
     },
     [addComponentInstance, document.root.id, flatEntries, resolved.positions, viewport.pan.x, viewport.pan.y, viewport.zoom]
   );
-
   const selectedEntry =
     selectedNodeIds.size === 1
       ? flatEntries.find((entry) => selectedNodeIds.has(entry.node.id) && entry.parent !== null)
       : undefined;
   const selectedBox = selectedEntry ? resolved.positions[selectedEntry.node.id] : undefined;
-
   const siblingSnapBoxes: SnapBox[] = useMemo(() => {
     if (!selectedEntry?.parent) return [];
     return (selectedEntry.parent.children ?? [])
@@ -557,12 +513,10 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
       .filter((b): b is ResolvedPosition => Boolean(b))
       .map((b, i) => ({ id: `sibling-${i}`, ...b }));
   }, [selectedEntry, resolved.positions]);
-
   const handleResizeEnd = useCallback(
     (nodeId: string) => (w: number, h: number) => updateNodeProps(nodeId, { width: w, height: h }),
     [updateNodeProps]
   );
-
   const rootBox = resolved.positions[document.root.id];
   const handleZoomIn = useCallback(() => zoomAt(ZOOM_STEP, { x: width / 2, y: height / 2 }), [zoomAt, width, height]);
   const handleZoomOut = useCallback(() => zoomAt(1 / ZOOM_STEP, { x: width / 2, y: height / 2 }), [zoomAt, width, height]);
@@ -570,7 +524,6 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
     if (!rootBox) return;
     fitToContent(rootBox.width, rootBox.height, width, height);
   }, [fitToContent, rootBox, width, height]);
-
   return (
     <div
       ref={containerRef}
@@ -688,12 +641,11 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
       <PenToolbar className="absolute left-3 top-3 z-10" />
       <BreakpointSwitcher className="absolute right-3 top-3 z-10" />
       {resolved.error && (
-        <div className="absolute right-3 top-3 z-10 max-w-xs rounded-md border border-danger/30 bg-danger-muted px-3 py-2 text-xs text-danger shadow-md">
+        <div className="absolute right-3 top-14 z-20 max-w-xs rounded-md border border-danger/30 bg-danger-muted px-3 py-2 text-xs text-danger shadow-md">
           Layout resolution failed: {resolved.error}
         </div>
       )}
     </div>
   );
 }
-
 export default VectorCanvas;
