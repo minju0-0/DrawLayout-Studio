@@ -1,12 +1,18 @@
 import type {
+  Breakpoint,
+  ComponentDefinition,
   DesignToken,
+  ExposedProp,
   FrameworkTarget,
   LayoutASTDocument,
   LayoutASTNode,
   LayoutProps,
   SpacingValue,
+  StyleProps,
 } from '@/types/ast';
+import { BREAKPOINTS } from '@/types/ast';
 import { isLeafNode } from '@/types/ast';
+import { effectiveLayoutProps, effectiveInstanceLayoutProps } from '@/lib/ast/responsive';
 import type { CompiledFile, CompilerLLMOutput } from './prompts';
 import { FRAMEWORK_FILE_CONVENTIONS } from './prompts';
 import { createNameAllocator, toPascalCase, toKebabCase } from './naming';
@@ -39,8 +45,10 @@ const CROSS_ALIGNMENT_CSS: Record<NonNullable<LayoutProps['crossAlignment']>, st
   end: 'flex-end',
   stretch: 'stretch',
 };
-function cssDeclarationsForNode(node: LayoutASTNode): Array<[string, string]> {
-  const { layoutProps } = node;
+function cssDeclarationsForLayoutProps(
+  layoutProps: LayoutProps,
+  node: LayoutASTNode
+): Array<[string, string]> {
   const decls: Array<[string, string]> = [];
   decls.push(['display', layoutProps.display]);
   if (layoutProps.display === 'flex') {
@@ -71,11 +79,18 @@ function cssDeclarationsForNode(node: LayoutASTNode): Array<[string, string]> {
   }
   return decls;
 }
-function styleOverrideDeclarations(node: LayoutASTNode): Array<[string, string]> {
+function cssDeclarationsForNode(node: LayoutASTNode): Array<[string, string]> {
+  return cssDeclarationsForLayoutProps(node.layoutProps, node);
+}
+function styleOverrideDeclarations(
+  node: LayoutASTNode,
+  bindingKeys: ReadonlySet<string> | null = null
+): Array<[string, string]> {
   if (!node.styleProps) return [];
   const decls: Array<[string, string]> = [];
   for (const [key, value] of Object.entries(node.styleProps)) {
     if (key === 'alt' || key === 'src') continue;
+    if (bindingKeys && typeof value === 'string' && hasPropTokens(value, bindingKeys)) continue;
     const cssKey = key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
     decls.push([cssKey, String(value)]);
   }
@@ -162,21 +177,363 @@ function freehandSVGMarkup(node: LayoutASTNode, className: string, indent = ''):
 ${paths}
 ${indent}</svg>`;
 }
+function toCamelKey(kebab: string): string {
+  return kebab.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+}
+const PROP_TOKEN_RE = /\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}/g;
+type PropTokenPart = { kind: 'text'; value: string } | { kind: 'prop'; key: string };
+function hasPropTokens(input: string, validKeys: ReadonlySet<string>): boolean {
+  const re = new RegExp(PROP_TOKEN_RE);
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(input)) !== null) {
+    if (validKeys.has(match[1])) return true;
+  }
+  return false;
+}
+function parsePropTokenParts(input: string, validKeys: ReadonlySet<string>): PropTokenPart[] {
+  const parts: PropTokenPart[] = [];
+  let lastIndex = 0;
+  const re = new RegExp(PROP_TOKEN_RE);
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(input)) !== null) {
+    const [full, key] = match;
+    if (match.index > lastIndex) parts.push({ kind: 'text', value: input.slice(lastIndex, match.index) });
+    parts.push(validKeys.has(key) ? { kind: 'prop', key } : { kind: 'text', value: full });
+    lastIndex = match.index + full.length;
+  }
+  if (lastIndex < input.length) parts.push({ kind: 'text', value: input.slice(lastIndex) });
+  return parts;
+}
+function exposedPropKeySet(definition: ComponentDefinition): Set<string> {
+  return new Set(definition.exposedProps.map((p) => p.key));
+}
+function tsTypeForExposedProp(type: ExposedProp['type']): string {
+  switch (type) {
+    case 'text':
+    case 'color':
+      return 'string';
+    case 'boolean':
+      return 'boolean';
+    case 'number':
+      return 'number';
+    default: {
+      const exhaustiveCheck: never = type;
+      throw new Error(`Unsupported exposed prop type "${String(exhaustiveCheck)}".`);
+    }
+  }
+}
+function dartTypeForExposedProp(type: ExposedProp['type']): string {
+  switch (type) {
+    case 'text':
+    case 'color':
+      return 'String';
+    case 'boolean':
+      return 'bool';
+    case 'number':
+      return 'num';
+    default: {
+      const exhaustiveCheck: never = type;
+      throw new Error(`Unsupported exposed prop type "${String(exhaustiveCheck)}".`);
+    }
+  }
+}
+function jsLiteralForPropValue(type: ExposedProp['type'], value: unknown): string {
+  switch (type) {
+    case 'text':
+    case 'color':
+      return JSON.stringify(value == null ? '' : String(value));
+    case 'boolean':
+      return value ? 'true' : 'false';
+    case 'number': {
+      const n = typeof value === 'number' ? value : Number(value ?? 0);
+      return Number.isFinite(n) ? String(n) : '0';
+    }
+    default: {
+      const exhaustiveCheck: never = type;
+      throw new Error(`Unsupported exposed prop type "${String(exhaustiveCheck)}".`);
+    }
+  }
+}
+function dartLiteralForPropValue(type: ExposedProp['type'], value: unknown): string {
+  switch (type) {
+    case 'text':
+    case 'color': {
+      const s = value == null ? '' : String(value);
+      return `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+    }
+    case 'boolean':
+      return value ? 'true' : 'false';
+    case 'number': {
+      const n = typeof value === 'number' ? value : Number(value ?? 0);
+      return Number.isFinite(n) ? String(n) : '0';
+    }
+    default: {
+      const exhaustiveCheck: never = type;
+      throw new Error(`Unsupported exposed prop type "${String(exhaustiveCheck)}".`);
+    }
+  }
+}
+interface ResolvedInstanceProp {
+  key: string;
+  type: ExposedProp['type'];
+  value: unknown;
+}
+function resolvedInstanceProps(
+  definition: ComponentDefinition,
+  overrides: Record<string, unknown> | undefined
+): ResolvedInstanceProp[] {
+  return definition.exposedProps.map((prop) => ({
+    key: prop.key,
+    type: prop.type,
+    value:
+      overrides && Object.prototype.hasOwnProperty.call(overrides, prop.key)
+        ? overrides[prop.key]
+        : prop.defaultValue,
+  }));
+}
+function findComponentDefinition(
+  ast: LayoutASTDocument,
+  instanceOf: string | undefined
+): ComponentDefinition | undefined {
+  if (!instanceOf) return undefined;
+  return ast.components.find((c) => c.id === instanceOf);
+}
+function reactExprFromParts(parts: PropTokenPart[]): string {
+  if (parts.length === 1 && parts[0].kind === 'prop') {
+    return `props.${parts[0].key}`;
+  }
+  const body = parts
+    .map((p) =>
+      p.kind === 'text'
+        ? p.value.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${')
+        : `\${props.${p.key}}`
+    )
+    .join('');
+  return `\`${body}\``;
+}
+function reactBindableChild(raw: string | undefined, keys: ReadonlySet<string>): string {
+  const text = raw ?? '';
+  if (!hasPropTokens(text, keys)) return escapeHTML(text);
+  return `{${reactExprFromParts(parsePropTokenParts(text, keys))}}`;
+}
+function reactBindableAttr(name: string, raw: string, keys: ReadonlySet<string>): string {
+  if (!hasPropTokens(raw, keys)) return `${name}="${escapeHTML(raw)}"`;
+  return `${name}={${reactExprFromParts(parsePropTokenParts(raw, keys))}}`;
+}
+function dynamicStyleTokenEntries(
+  node: LayoutASTNode,
+  bindingKeys: ReadonlySet<string>,
+  exprFor: (parts: PropTokenPart[]) => string
+): Array<[string, string]> {
+  if (!node.styleProps) return [];
+  const out: Array<[string, string]> = [];
+  for (const [key, value] of Object.entries(node.styleProps)) {
+    if (key === 'alt' || key === 'src') continue;
+    if (typeof value !== 'string' || !hasPropTokens(value, bindingKeys)) continue;
+    const cssKey = toCamelKey(key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase());
+    out.push([cssKey, exprFor(parsePropTokenParts(value, bindingKeys))]);
+  }
+  return out;
+}
+/** Full `style={{ ... }}` attribute: static residual decls (as string
+ * literals) plus any token-bound decls (as `props.key` expressions). Pass
+ * `keys = null` for normal (non-definition) nodes to preserve prior output. */
+function reactStyleAttr(
+  node: LayoutASTNode,
+  keys: ReadonlySet<string> | null,
+  extraEntries: string[] = []
+): string {
+  const staticDecls = styleOverrideDeclarations(node, keys);
+  const dynamicDecls = keys ? dynamicStyleTokenEntries(node, keys, reactExprFromParts) : [];
+  if (staticDecls.length === 0 && dynamicDecls.length === 0 && extraEntries.length === 0) return '';
+  const entries = [
+    ...staticDecls.map(([k, v]) => `${toCamelKey(k)}: '${v}'`),
+    ...dynamicDecls.map(([k, v]) => `${k}: ${v}`),
+    ...extraEntries,
+  ];
+  return ` style={{ ${entries.join(', ')} }}`;
+}
+/** Dynamic-only `style={{ ... }}` — used by CSS-Modules definitions, where
+ * static decls already live in the module stylesheet's class rule. */
+function reactDynamicStyleAttr(node: LayoutASTNode, keys: ReadonlySet<string>): string {
+  const dynamicDecls = dynamicStyleTokenEntries(node, keys, reactExprFromParts);
+  if (dynamicDecls.length === 0) return '';
+  return ` style={{ ${dynamicDecls.map(([k, v]) => `${k}: ${v}`).join(', ')} }}`;
+}
+/** JSX attribute list passed at a component-instance call site: concrete,
+ * resolved (default merged with override) literal values — never tokens. */
+function renderReactInstanceAttrs(
+  definition: ComponentDefinition,
+  overrides: Record<string, unknown> | undefined
+): string {
+  return resolvedInstanceProps(definition, overrides)
+    .map(({ key, type, value }) => {
+      if (type === 'boolean') return value ? key : `${key}={false}`;
+      if (type === 'number') return `${key}={${jsLiteralForPropValue(type, value)}}`;
+      return `${key}=${jsLiteralForPropValue(type, value)}`;
+    })
+    .join(' ');
+}
+function vueExprFromParts(parts: PropTokenPart[]): string {
+  if (parts.length === 1 && parts[0].kind === 'prop') return parts[0].key;
+  const body = parts
+    .map((p) =>
+      p.kind === 'text' ? p.value.replace(/`/g, '\\`').replace(/\$\{/g, '\\${') : `\${${p.key}}`
+    )
+    .join('');
+  return `\`${body}\``;
+}
+/** Vue's own mustache syntax (`{{ expr }}`) happens to match our AST token
+ * convention, so mixed literal/bound text renders natively without needing a
+ * wrapping expression — only the key needs a surrounding space. */
+function vueBindableChild(raw: string | undefined, keys: ReadonlySet<string>): string {
+  const text = raw ?? '';
+  return parsePropTokenParts(text, keys)
+    .map((p) => (p.kind === 'text' ? escapeHTML(p.value) : `{{ ${p.key} }}`))
+    .join('');
+}
+function vueBindableAttr(name: string, raw: string, keys: ReadonlySet<string>): string {
+  if (!hasPropTokens(raw, keys)) return `${name}="${escapeHTML(raw)}"`;
+  const expr = vueExprFromParts(parsePropTokenParts(raw, keys)).replace(/"/g, '&quot;');
+  return `:${name}="${expr}"`;
+}
+function vueLiteralAttr(key: string, type: ExposedProp['type'], value: unknown): string {
+  if (type === 'boolean') return `:${key}="${value ? 'true' : 'false'}"`;
+  if (type === 'number') return `:${key}="${Number(value ?? 0)}"`;
+  return `${key}="${escapeHTML(value == null ? '' : String(value))}"`;
+}
+// ---- Dart (Flutter) expression codegen for bound strings ----
+function dartExprFromParts(parts: PropTokenPart[]): string {
+  return parts
+    .map((p) =>
+      p.kind === 'text'
+        ? p.value.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\$/g, '\\$')
+        : `\${${p.key}}`
+    )
+    .join('');
+}
+/** Full quoted Dart string literal — static or interpolated. */
+function dartBindableString(raw: string | undefined, keys: ReadonlySet<string>): string {
+  const text = raw ?? '';
+  if (!hasPropTokens(text, keys)) return `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  return `'${dartExprFromParts(parsePropTokenParts(text, keys))}'`;
+}
+// ---- html-css: no runtime, so definitions are documentation-only and each
+// instance is inlined with concrete, resolved values (see generateHTMLCSS). ----
+function substituteResolvedTokens(
+  raw: string | undefined,
+  values: Record<string, string>,
+  keys: ReadonlySet<string>
+): string {
+  if (raw == null) return '';
+  const re = new RegExp(PROP_TOKEN_RE);
+  return raw.replace(re, (full, key: string) => (keys.has(key) ? values[key] ?? '' : full));
+}
+// ==============================================================
+// html-css
+// ==============================================================
 function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
   const convention = FRAMEWORK_FILE_CONVENTIONS['html-css'];
+  const dir = convention.componentDirectory;
   const cssBlocks: string[] = [];
+  const emittedSelectors = new Set<string>();
   const rootVars = tokensToCSSVariables(ast.tokens);
   if (rootVars) cssBlocks.push(rootVars);
-  function renderNode(node: LayoutASTNode, depth: number): string {
-    const className = toKebabCase(node.name);
+  function pushCSSBlock(className: string, decls: Array<[string, string]>): void {
+    if (emittedSelectors.has(className)) return;
+    const block = renderCSSBlock(`.${className}`, decls);
+    if (block) {
+      emittedSelectors.add(className);
+      cssBlocks.push(block);
+    }
+  }
+  const emittedResponsiveSelectors = new Set<string>();
+  function renderResolvedInstance(
+    node: LayoutASTNode,
+    values: Record<string, string>,
+    keys: ReadonlySet<string>,
+    instancePrefix: string,
+    depth: number,
+    instanceRootNode: LayoutASTNode,
+    instanceNode?: LayoutASTNode,
+    targetDefForResponsive?: ComponentDefinition
+  ): string {
     const indent = '  '.repeat(depth);
+    const className = `${instancePrefix}-${toKebabCase(node.name)}`;
+    if (node.type === 'freehand') {
+      return freehandSVGMarkup(node, className, indent);
+    }
+    const tag = semanticTagForNode(node);
+    pushCSSBlock(className, [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node, keys)]);
+    const responsiveBlock =
+      node === instanceRootNode
+        ? responsiveCSSBlocks(`.${className}`, instanceNode!, targetDefForResponsive!)
+        : responsiveCSSBlocks(`.${className}`, node);
+    if (responsiveBlock && !emittedResponsiveSelectors.has(className)) {
+      emittedResponsiveSelectors.add(className);
+      cssBlocks.push(responsiveBlock);
+    }
+    if (node.type === 'image') {
+      const alt = node.styleProps?.alt
+        ? substituteResolvedTokens(String(node.styleProps.alt), values, keys)
+        : node.name;
+      const src = node.styleProps?.src ? substituteResolvedTokens(String(node.styleProps.src), values, keys) : '';
+      return `${indent}<img class="${className}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" />`;
+    }
+    if (node.type === 'input') {
+      const placeholder = substituteResolvedTokens(node.textContent, values, keys);
+      return `${indent}<input class="${className}" type="text" placeholder="${escapeHTML(placeholder)}" />`;
+    }
+    if (isLeafNode(node)) {
+      const content = substituteResolvedTokens(node.textContent, values, keys);
+      return `${indent}<${tag} class="${className}">${escapeHTML(content)}</${tag}>`;
+    }
+    const children = (node.children ?? [])
+      .map((child) =>
+        renderResolvedInstance(child, values, keys, instancePrefix, depth + 1, instanceRootNode)
+      )
+      .join('\n');
+    return `${indent}<${tag} class="${className}">\n${children}\n${indent}</${tag}>`;
+  }
+  // Component definitions are never emitted as standalone files for this
+  // target: static HTML has no native import/template mechanism, and each
+  // `component-instance` below is fully inlined with resolved prop values
+  // (see `renderResolvedInstance`), so a separate definition file would be
+  // dead weight that nothing in the output ever references.
+  function renderNode(node: LayoutASTNode, depth: number): string {
+    const indent = '  '.repeat(depth);
+    if (node.type === 'component-instance') {
+      const targetDef = findComponentDefinition(ast, node.instanceOf);
+      if (targetDef) {
+        const keys = exposedPropKeySet(targetDef);
+        const values: Record<string, string> = {};
+        for (const { key, value } of resolvedInstanceProps(targetDef, node.propOverrides)) {
+          values[key] = value == null ? '' : String(value);
+        }
+        const instancePrefix = `${toKebabCase(node.name || targetDef.name)}-${node.id.slice(0, 6)}`;
+        const markup = renderResolvedInstance(
+          targetDef.root,
+          values,
+          keys,
+          instancePrefix,
+          depth,
+          targetDef.root,
+          node,
+          targetDef
+        );
+        return `${indent}<!-- component: ${escapeHTML(targetDef.name)} -->\n${markup}`;
+      }
+      return `${indent}<!-- unresolved component instance: ${escapeHTML(String(node.instanceOf ?? ''))} -->`;
+    }
+    const className = toKebabCase(node.name);
     if (node.type === 'freehand') {
       return freehandSVGMarkup(node, className, indent);
     }
     const tag = semanticTagForNode(node);
     const decls = [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node)];
-    const block = renderCSSBlock(`.${className}`, decls);
-    if (block) cssBlocks.push(block);
+    pushCSSBlock(className, decls);
+    const responsiveBlock = responsiveCSSBlocks(`.${className}`, node);
+    if (responsiveBlock) cssBlocks.push(responsiveBlock);
     if (node.type === 'image') {
       const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
       const src = node.styleProps?.src ? String(node.styleProps.src) : '';
@@ -209,7 +566,7 @@ ${bodyMarkup}
 </body>
 </html>
 `;
-  const css = cssBlocks.filter(Boolean).join('\n\n') + '\n';
+  const css = cssBlocks.join('\n\n') + '\n';
   return {
     entryFile: convention.rootFileName,
     files: [
@@ -227,7 +584,127 @@ function generateReactCSSModules(ast: LayoutASTDocument): CompilerLLMOutput {
   if (tokensCSS) {
     files.push({ path: `${dir}/tokens.css`, content: tokensCSS + '\n' });
   }
+  const definitionNameById = new Map<string, string>();
+  for (const definition of ast.components) {
+    definitionNameById.set(definition.id, allocate(definition));
+  }
+  function renderDefinitionBody(
+    node: LayoutASTNode,
+    keys: ReadonlySet<string>,
+    imports: Set<string>,
+    cssRules: string[],
+    idx: { n: number }
+  ): string {
+    if (node.type === 'freehand') {
+      return freehandJSXMarkup(node, 'freehand-ink');
+    }
+    if (node.type === 'component-instance') {
+      const targetDef = findComponentDefinition(ast, node.instanceOf);
+      if (targetDef) {
+        const compName = definitionNameById.get(targetDef.id)!;
+        imports.add(compName);
+        const attrs = renderReactInstanceAttrs(targetDef, node.propOverrides);
+        const instanceClass = `vi${node.id.slice(0, 8)}`;
+        const decls = cssDeclarationsForLayoutProps(effectiveInstanceLayoutProps(node, targetDef, null), node);
+        const instanceBlock = renderCSSBlock(`.${instanceClass}`, decls);
+        const instanceResponsive = responsiveCSSBlocks(`.${instanceClass}`, node, targetDef);
+        if (instanceBlock) cssRules.push(instanceBlock);
+        if (instanceResponsive) cssRules.push(instanceResponsive);
+        return `<${compName}${attrs ? ' ' + attrs : ''} className={styles.${instanceClass}} />`;
+      }
+    }
+    const cls = `n${idx.n++}`;
+    const staticDecls = [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node, keys)];
+    const cssBlock = renderCSSBlock(`.${cls}`, staticDecls);
+    if (cssBlock) cssRules.push(cssBlock);
+    const responsiveBlock = responsiveCSSBlocks(`.${cls}`, node);
+    if (responsiveBlock) cssRules.push(responsiveBlock);
+    const dynamicStyle = reactDynamicStyleAttr(node, keys);
+    if (node.type === 'image') {
+      const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
+      const src = node.styleProps?.src ? String(node.styleProps.src) : '';
+      return `<img className={styles.${cls}}${dynamicStyle} ${reactBindableAttr('src', src, keys)} ${reactBindableAttr('alt', alt, keys)} />`;
+    }
+    if (node.type === 'input') {
+      return `<input className={styles.${cls}}${dynamicStyle} type="text" ${reactBindableAttr('placeholder', node.textContent ?? '', keys)} />`;
+    }
+    if (node.type === 'button') {
+      return `<button className={styles.${cls}}${dynamicStyle}>${reactBindableChild(node.textContent, keys)}</button>`;
+    }
+    if (isLeafNode(node)) {
+      return `<p className={styles.${cls}}${dynamicStyle}>${reactBindableChild(node.textContent, keys)}</p>`;
+    }
+    const children = (node.children ?? [])
+      .map((child) => `      ${renderDefinitionBody(child, keys, imports, cssRules, idx)}`)
+      .join('\n');
+    return `<div className={styles.${cls}}${dynamicStyle}>\n${children}\n    </div>`;
+  }
+  function renderComponentDefinitionFile(definition: ComponentDefinition): void {
+    const defName = definitionNameById.get(definition.id)!;
+    const keys = exposedPropKeySet(definition);
+    const imports = new Set<string>();
+    const cssRules: string[] = [];
+    const rawJsx = renderDefinitionBody(definition.root, keys, imports, cssRules, { n: 0 });
+    const jsx = rawJsx.replace(
+      /className=\{styles\.([^}]+)\}/,
+      (_match, existing) => `className={\`\${styles.${existing}}\${className ? ' ' + className : ''}\`}`
+    );
+    const propsIface = `export interface ${defName}Props {\n${definition.exposedProps
+      .map((p) => `  ${p.key}?: ${tsTypeForExposedProp(p.type)};`)
+      .join('\n')}${definition.exposedProps.length > 0 ? '\n' : ''}  style?: React.CSSProperties;\n}`;
+    const destructure = [
+      ...definition.exposedProps.map((p) => `${p.key} = ${jsLiteralForPropValue(p.type, p.defaultValue)}`),
+      'style',
+    ].join(', ');
+    const paramList = `{ ${destructure} }: ${defName}Props`;
+    const importLines = [
+      `import styles from './${defName}.module.css';`,
+      ...Array.from(imports).map((name) => `import ${name} from '../symbols/${name}';`),
+    ].join('\n');
+    files.push({
+      path: `${dir}/symbols/${defName}.tsx`,
+      content: `${importLines}\n${propsIface}
+export default function ${defName}(${paramList}) {
+  return (
+    ${jsx}
+  );
+}
+`,
+    });
+    files.push({
+      path: `${dir}/symbols/${defName}.module.css`,
+      content: (tokensCSS ? `@import '../tokens.css';\n\n` : '') + (cssRules.join('\n\n') || '.n0 {\n}') + '\n',
+    });
+  }
+  for (const definition of ast.components) {
+    renderComponentDefinitionFile(definition);
+  }
   function renderNode(node: LayoutASTNode): { componentName: string; jsxTag: string } {
+    if (node.type === 'component-instance') {
+      const targetDef = findComponentDefinition(ast, node.instanceOf);
+      if (targetDef) {
+        const compName = definitionNameById.get(targetDef.id)!;
+        const wrapperName = allocate(node);
+        const attrs = renderReactInstanceAttrs(targetDef, node.propOverrides);
+        const instanceClasses = [
+          tailwindClassesForLayoutProps(effectiveInstanceLayoutProps(node, targetDef, null), node).join(' '),
+          responsiveTailwindClasses(node, targetDef),
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const classAttr = instanceClasses ? ` className="${instanceClasses}"` : '';
+        files.push({
+          path: `${dir}/${wrapperName}.tsx`,
+          content: `import ${compName} from './symbols/${compName}';
+export interface ${wrapperName}Props {}
+export default function ${wrapperName}(_props: ${wrapperName}Props) {
+  return <${compName}${attrs ? ' ' + attrs : ''}${classAttr} />;
+}
+`,
+        });
+        return { componentName: wrapperName, jsxTag: wrapperName };
+      }
+    }
     const componentName = allocate(node);
     if (node.type === 'freehand') {
       const jsxBody = freehandJSXMarkup(node, 'freehand-ink');
@@ -245,7 +722,12 @@ export default function ${componentName}(_props: ${componentName}Props) {
     }
     const decls = [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node)];
     const cssBlock = renderCSSBlock('.root', decls);
-    const cssContent = (tokensCSS ? `@import './tokens.css';\n\n` : '') + (cssBlock || '.root {\n}') + '\n';
+    const responsiveBlock = responsiveCSSBlocks('.root', node);
+    const cssContent =
+      (tokensCSS ? `@import './tokens.css';\n\n` : '') +
+      (cssBlock || '.root {\n}') +
+      (responsiveBlock ? '\n\n' + responsiveBlock : '') +
+      '\n';
     files.push({
       path: `${dir}/${componentName}.module.css`,
       content: cssContent,
@@ -315,8 +797,7 @@ export default function ${componentName}(_props: ${componentName}Props) {
     files,
   };
 }
-function tailwindClassesForNode(node: LayoutASTNode): string[] {
-  const { layoutProps } = node;
+function tailwindClassesForLayoutProps(layoutProps: LayoutProps, node: LayoutASTNode): string[] {
   const classes: string[] = [];
   if (layoutProps.display === 'flex') {
     classes.push('flex', layoutProps.direction === 'row' ? 'flex-row' : 'flex-col');
@@ -363,6 +844,62 @@ function tailwindClassesForNode(node: LayoutASTNode): string[] {
   if ((node.children ?? []).some((c) => c.type === 'freehand')) classes.push('relative');
   return classes;
 }
+function tailwindClassesForNode(node: LayoutASTNode): string[] {
+  return tailwindClassesForLayoutProps(node.layoutProps, node);
+}
+/** Base (non-breakpoint) instance-level placement override, forwarded via inline
+ * `style` — deterministic (inline style beats any class), unlike Tailwind utility
+ * classes which have no guaranteed precedence between two conflicting arbitrary
+ * values. Responsive instance-level overrides are NOT expressible this way (inline
+ * style has no media-query concept); see the known-limitation note in prompts.ts. */
+function instancePlacementStyleEntries(instanceNode: LayoutASTNode): string[] {
+  const props = effectiveLayoutProps(instanceNode, null);
+  const entries: string[] = [];
+  const padding = spacingToCSS(props.padding);
+  if (padding) entries.push(`padding: '${padding}'`);
+  const margin = spacingToCSS(props.margin);
+  if (margin) entries.push(`margin: '${margin}'`);
+  const width = sizeToCSS(props.width);
+  if (width) entries.push(`width: '${width}'`);
+  const height = sizeToCSS(props.height);
+  if (height) entries.push(`height: '${height}'`);
+  return entries;
+}
+const BREAKPOINT_MIN_WIDTH_PX: Record<Breakpoint, number> = {
+  sm: 640,
+  md: 768,
+  lg: 1024,
+  xl: 1280,
+};
+function activeBreakpoints(
+  node: Pick<LayoutASTNode, 'responsive'>,
+  definitionRoot?: Pick<LayoutASTNode, 'responsive'>
+): Breakpoint[] {
+  return BREAKPOINTS.filter((bp) => Boolean(node.responsive?.[bp] || definitionRoot?.responsive?.[bp]));
+}
+function responsiveTailwindClasses(node: LayoutASTNode, definition?: ComponentDefinition): string {
+  const breakpoints = activeBreakpoints(node, definition?.root);
+  const runs: string[] = [];
+  for (const bp of breakpoints) {
+    const merged = definition
+      ? effectiveInstanceLayoutProps(node, definition, bp)
+      : effectiveLayoutProps(node, bp);
+    runs.push(...tailwindClassesForLayoutProps(merged, node).map((c) => `${bp}:${c}`));
+  }
+  return runs.join(' ');
+}
+function responsiveCSSBlocks(selector: string, node: LayoutASTNode, definition?: ComponentDefinition): string {
+  const breakpoints = activeBreakpoints(node, definition?.root);
+  const blocks: string[] = [];
+  for (const bp of breakpoints) {
+    const merged = definition
+      ? effectiveInstanceLayoutProps(node, definition, bp)
+      : effectiveLayoutProps(node, bp);
+    const block = renderCSSBlock(selector, cssDeclarationsForLayoutProps(merged, node));
+    if (block) blocks.push(`@media (min-width: ${BREAKPOINT_MIN_WIDTH_PX[bp]}px) {\n  ${block.split('\n').join('\n  ')}\n}`);
+  }
+  return blocks.join('\n\n');
+}
 function generateReactTailwind(ast: LayoutASTDocument): CompilerLLMOutput {
   const convention = FRAMEWORK_FILE_CONVENTIONS['react-tailwind'];
   const dir = convention.componentDirectory;
@@ -372,7 +909,104 @@ function generateReactTailwind(ast: LayoutASTDocument): CompilerLLMOutput {
   if (tokensCSS) {
     files.push({ path: 'app/globals.css', content: tokensCSS + '\n' });
   }
+  const definitionNameById = new Map<string, string>();
+  for (const definition of ast.components) {
+    definitionNameById.set(definition.id, allocate(definition));
+  }
+  function renderDefinitionBody(
+    node: LayoutASTNode,
+    keys: ReadonlySet<string>,
+    imports: Set<string>,
+    isRoot = false
+  ): string {
+    if (node.type === 'freehand') {
+      return freehandJSXMarkup(node, 'freehand-ink');
+    }
+    if (node.type === 'component-instance') {
+      const targetDef = findComponentDefinition(ast, node.instanceOf);
+      if (targetDef) {
+        const compName = definitionNameById.get(targetDef.id)!;
+        imports.add(compName);
+        const attrs = renderReactInstanceAttrs(targetDef, node.propOverrides);
+        const placementEntries = instancePlacementStyleEntries(node);
+        const styleAttr = placementEntries.length > 0 ? ` style={{ ${placementEntries.join(', ')} }}` : '';
+        return `<${compName}${attrs ? ' ' + attrs : ''}${styleAttr} />`;
+      }
+    }
+    const classNames = [tailwindClassesForNode(node).join(' '), responsiveTailwindClasses(node)]
+      .filter(Boolean)
+      .join(' ');
+    const styleAttr = reactStyleAttr(node, keys, isRoot ? ['...style'] : []);
+    if (node.type === 'image') {
+      const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
+      const src = node.styleProps?.src ? String(node.styleProps.src) : '';
+      return `<img className="${classNames}"${styleAttr} ${reactBindableAttr('src', src, keys)} ${reactBindableAttr('alt', alt, keys)} />`;
+    }
+    if (node.type === 'input') {
+      return `<input className="${classNames}"${styleAttr} type="text" ${reactBindableAttr('placeholder', node.textContent ?? '', keys)} />`;
+    }
+    if (node.type === 'button') {
+      return `<button className="${classNames}"${styleAttr}>${reactBindableChild(node.textContent, keys)}</button>`;
+    }
+    if (isLeafNode(node)) {
+      return `<p className="${classNames}"${styleAttr}>${reactBindableChild(node.textContent, keys)}</p>`;
+    }
+    const children = (node.children ?? [])
+      .map((child) => `      ${renderDefinitionBody(child, keys, imports)}`)
+      .join('\n');
+    return `<div className="${classNames}"${styleAttr}>\n${children}\n    </div>`;
+  }
+  function renderComponentDefinitionFile(definition: ComponentDefinition): void {
+    const defName = definitionNameById.get(definition.id)!;
+    const keys = exposedPropKeySet(definition);
+    const imports = new Set<string>();
+    const jsx = renderDefinitionBody(definition.root, keys, imports, true);
+    const propsIface = `export interface ${defName}Props {\n${definition.exposedProps
+      .map((p) => `  ${p.key}?: ${tsTypeForExposedProp(p.type)};`)
+      .join('\n')}${definition.exposedProps.length > 0 ? '\n' : ''}  style?: React.CSSProperties;\n}`;
+    const destructure = [
+      ...definition.exposedProps.map((p) => `${p.key} = ${jsLiteralForPropValue(p.type, p.defaultValue)}`),
+      'style',
+    ].join(', ');
+    const paramList = `{ ${destructure} }: ${defName}Props`;
+    const importLines = Array.from(imports)
+      .map((name) => `import ${name} from './${name}';`)
+      .join('\n');
+    files.push({
+      path: `${dir}/symbols/${defName}.tsx`,
+      content: `${importLines ? importLines + '\n' : ''}${propsIface}
+export default function ${defName}(${paramList}) {
+  return (
+    ${jsx}
+  );
+}
+`,
+    });
+  }
+  for (const definition of ast.components) {
+    renderComponentDefinitionFile(definition);
+  }
   function renderNode(node: LayoutASTNode): string {
+    if (node.type === 'component-instance') {
+      const targetDef = findComponentDefinition(ast, node.instanceOf);
+      if (targetDef) {
+        const compName = definitionNameById.get(targetDef.id)!;
+        const wrapperName = allocate(node);
+        const attrs = renderReactInstanceAttrs(targetDef, node.propOverrides);
+        const placementEntries = instancePlacementStyleEntries(node);
+        const styleAttr = placementEntries.length > 0 ? ` style={{ ${placementEntries.join(', ')} }}` : '';
+        files.push({
+          path: `${dir}/${wrapperName}.tsx`,
+          content: `import ${compName} from './symbols/${compName}';
+export interface ${wrapperName}Props {}
+export default function ${wrapperName}(_props: ${wrapperName}Props) {
+  return <${compName}${attrs ? ' ' + attrs : ''}${styleAttr} />;
+}
+`,
+        });
+        return wrapperName;
+      }
+    }
     const componentName = allocate(node);
     if (node.type === 'freehand') {
       const jsxBody = freehandJSXMarkup(node, 'freehand-ink');
@@ -389,11 +1023,7 @@ export default function ${componentName}(_props: ${componentName}Props) {
       return componentName;
     }
     const classNames = tailwindClassesForNode(node).join(' ');
-    const residual = styleOverrideDeclarations(node);
-    const styleAttr =
-      residual.length > 0
-        ? ` style={{ ${residual.map(([k, v]) => `${toCamelKey(k)}: '${v}'`).join(', ')} }}`
-        : '';
+    const styleAttr = reactStyleAttr(node, null);
     let jsxBody: string;
     if (node.type === 'image') {
       const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
@@ -451,9 +1081,6 @@ export default function ${componentName}(_props: ${componentName}Props) {
     files,
   };
 }
-function toCamelKey(kebab: string): string {
-  return kebab.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
-}
 function generateVueSFC(ast: LayoutASTDocument): CompilerLLMOutput {
   const convention = FRAMEWORK_FILE_CONVENTIONS['vue-sfc'];
   const dir = convention.componentDirectory;
@@ -463,7 +1090,137 @@ function generateVueSFC(ast: LayoutASTDocument): CompilerLLMOutput {
   if (tokensCSS) {
     files.push({ path: `${dir}/tokens.css`, content: tokensCSS + '\n' });
   }
+  const definitionNameById = new Map<string, string>();
+  for (const definition of ast.components) {
+    definitionNameById.set(definition.id, allocate(definition));
+  }
+  function renderDefinitionBody(
+    node: LayoutASTNode,
+    keys: ReadonlySet<string>,
+    imports: Set<string>,
+    cssRules: string[],
+    idx: { n: number }
+  ): string {
+    if (node.type === 'freehand') {
+      return freehandSVGMarkup(node, 'freehand-ink');
+    }
+    if (node.type === 'component-instance') {
+      const targetDef = findComponentDefinition(ast, node.instanceOf);
+      if (targetDef) {
+        const compName = definitionNameById.get(targetDef.id)!;
+        imports.add(compName);
+        const attrs = resolvedInstanceProps(targetDef, node.propOverrides)
+          .map(({ key, type, value }) => vueLiteralAttr(key, type, value))
+          .join(' ');
+        const instanceClass = `vi-${node.id.slice(0, 8)}`;
+        const decls = cssDeclarationsForLayoutProps(effectiveInstanceLayoutProps(node, targetDef, null), node);
+        const instanceBlock = renderCSSBlock(`.${instanceClass}`, decls);
+        const instanceResponsive = responsiveCSSBlocks(`.${instanceClass}`, node, targetDef);
+        if (instanceBlock) cssRules.push(instanceBlock);
+        if (instanceResponsive) cssRules.push(instanceResponsive);
+        return `<${compName}${attrs ? ' ' + attrs : ''} class="${instanceClass}" />`;
+      }
+    }
+    const cls = `n${idx.n++}`;
+    const staticDecls = [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node, keys)];
+    const cssBlock = renderCSSBlock(`.${cls}`, staticDecls);
+    if (cssBlock) cssRules.push(cssBlock);
+    const responsiveBlock = responsiveCSSBlocks(`.${cls}`, node);
+    if (responsiveBlock) cssRules.push(responsiveBlock);
+    const dynamicDecls = dynamicStyleTokenEntries(node, keys, vueExprFromParts);
+    const styleAttr =
+      dynamicDecls.length > 0
+        ? ` :style="{ ${dynamicDecls.map(([k, v]) => `${k}: ${v}`).join(', ')} }"`
+        : '';
+    const tag = semanticTagForNode(node);
+    if (node.type === 'image') {
+      const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
+      const src = node.styleProps?.src ? String(node.styleProps.src) : '';
+      return `<img class="${cls}"${styleAttr} ${vueBindableAttr('src', src, keys)} ${vueBindableAttr('alt', alt, keys)} />`;
+    }
+    if (node.type === 'input') {
+      return `<input class="${cls}"${styleAttr} type="text" ${vueBindableAttr('placeholder', node.textContent ?? '', keys)} />`;
+    }
+    if (isLeafNode(node)) {
+      return `<${tag} class="${cls}"${styleAttr}>${vueBindableChild(node.textContent, keys)}</${tag}>`;
+    }
+    const children = (node.children ?? [])
+      .map((child) => `    ${renderDefinitionBody(child, keys, imports, cssRules, idx)}`)
+      .join('\n');
+    return `<div class="${cls}"${styleAttr}>\n${children}\n  </div>`;
+  }
+  function renderComponentDefinitionFile(definition: ComponentDefinition): void {
+    const defName = definitionNameById.get(definition.id)!;
+    const keys = exposedPropKeySet(definition);
+    const imports = new Set<string>();
+    const cssRules: string[] = [];
+    const template = renderDefinitionBody(definition.root, keys, imports, cssRules, { n: 0 });
+    const propsIface =
+      definition.exposedProps.length > 0
+        ? `interface Props {\n${definition.exposedProps
+            .map((p) => `  ${p.key}?: ${tsTypeForExposedProp(p.type)};`)
+            .join('\n')}\n}`
+        : 'interface Props {}';
+    const defaultsObj = definition.exposedProps
+      .map((p) => `${p.key}: ${jsLiteralForPropValue(p.type, p.defaultValue)}`)
+      .join(', ');
+    const scriptDefine =
+      definition.exposedProps.length > 0
+        ? `const { ${definition.exposedProps
+            .map((p) => p.key)
+            .join(', ')} } = withDefaults(defineProps<Props>(), { ${defaultsObj} });`
+        : '';
+    const importLines = Array.from(imports)
+      .map((name) => `import ${name} from './${name}.vue';`)
+      .join('\n');
+    files.push({
+      path: `${dir}/symbols/${defName}.vue`,
+      content: `<script setup lang="ts">
+${importLines ? importLines + '\n' : ''}${propsIface}
+${scriptDefine}
+</script>
+<template>
+  ${template}
+</template>
+<style scoped>
+${cssRules.join('\n\n') || '.n0 {\n}'}
+</style>
+`,
+    });
+  }
+  for (const definition of ast.components) {
+    renderComponentDefinitionFile(definition);
+  }
   function renderNode(node: LayoutASTNode): string {
+    if (node.type === 'component-instance') {
+      const targetDef = findComponentDefinition(ast, node.instanceOf);
+      if (targetDef) {
+        const compName = definitionNameById.get(targetDef.id)!;
+        const wrapperName = allocate(node);
+        const attrs = resolvedInstanceProps(targetDef, node.propOverrides)
+          .map(({ key, type, value }) => vueLiteralAttr(key, type, value))
+          .join(' ');
+        const instanceClass = `vi-${node.id.slice(0, 8)}`;
+        const decls = cssDeclarationsForLayoutProps(effectiveInstanceLayoutProps(node, targetDef, null), node);
+        const responsiveBlock = responsiveCSSBlocks(`.${instanceClass}`, node, targetDef);
+        const styleBlock = (renderCSSBlock(`.${instanceClass}`, decls) || `.${instanceClass} {\n}`) +
+          (responsiveBlock ? '\n\n' + responsiveBlock : '');
+        files.push({
+          path: `${dir}/${wrapperName}.vue`,
+          content: `<script setup lang="ts">
+import ${compName} from './symbols/${compName}.vue';
+</script>
+<template>
+  <${compName}${attrs ? ' ' + attrs : ''} class="${instanceClass}" />
+</template>
+<style scoped>
+${styleBlock}
+</style>
+`,
+        });
+        return wrapperName;
+      }
+    }
     const componentName = allocate(node);
     if (node.type === 'freehand') {
       const template = freehandSVGMarkup(node, 'freehand-ink');
@@ -479,7 +1236,8 @@ function generateVueSFC(ast: LayoutASTDocument): CompilerLLMOutput {
       return componentName;
     }
     const decls = [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node)];
-    const styleBlock = renderCSSBlock('.root', decls) || '.root {\n}';
+    const responsiveBlock = responsiveCSSBlocks('.root', node);
+    const styleBlock = (renderCSSBlock('.root', decls) || '.root {\n}') + (responsiveBlock ? '\n\n' + responsiveBlock : '');
     const tag = semanticTagForNode(node);
     let template: string;
     if (node.type === 'image') {
@@ -533,10 +1291,7 @@ ${styleBlock}
   if (rootFileIndex !== -1) {
     let content = files[rootFileIndex].content;
     if (tokensCSS) {
-      content = content.replace(
-        '<style scoped>',
-        `<style scoped>\n@import './tokens.css';\n`
-      );
+      content = content.replace('<style scoped>', `<style scoped>\n@import './tokens.css';\n`);
     }
     files[rootFileIndex] = { path: `${dir}/Layout.vue`, content };
   }
@@ -603,22 +1358,20 @@ ${fields.join('\n')}
     const sizedBox = isRow ? `SizedBox(width: ${gap})` : `SizedBox(height: ${gap})`;
     return `${childExpr},\n        ${sizedBox}`;
   }
-  function renderNode(node: LayoutASTNode): string {
-    const className = allocate(node);
-    if (node.type === 'freehand') {
-      const pos = node.position ?? { x: 0, y: 0, width: 0, height: 0 };
-      const strokes = node.strokeData ?? [];
-      const painterName = `_${className}Painter`;
-      const paintCalls = strokes
-        .map((s, i) => {
-          if (s.points.length < 4) return '';
-          const moveTo = `p.moveTo(${s.points[0]}, ${s.points[1]});`;
-          const lineTos = [];
-          for (let j = 2; j + 1 < s.points.length; j += 2) {
-            lineTos.push(`p.lineTo(${s.points[j]}, ${s.points[j + 1]});`);
-          }
-          const hex = s.color.replace('#', '').padStart(6, '0');
-          return `    final path${i} = Path();
+  function pushFreehandWidgetFile(node: LayoutASTNode, className: string): void {
+    const pos = node.position ?? { x: 0, y: 0, width: 0, height: 0 };
+    const strokes = node.strokeData ?? [];
+    const painterName = `_${className}Painter`;
+    const paintCalls = strokes
+      .map((s, i) => {
+        if (s.points.length < 4) return '';
+        const moveTo = `p.moveTo(${s.points[0]}, ${s.points[1]});`;
+        const lineTos: string[] = [];
+        for (let j = 2; j + 1 < s.points.length; j += 2) {
+          lineTos.push(`p.lineTo(${s.points[j]}, ${s.points[j + 1]});`);
+        }
+        const hex = s.color.replace('#', '').padStart(6, '0');
+        return `    final path${i} = Path();
     path${i}.${moveTo}
     ${lineTos.map((l) => `path${i}.${l}`).join('\n    ')}
     canvas.drawPath(
@@ -630,12 +1383,12 @@ ${fields.join('\n')}
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );`;
-        })
-        .filter(Boolean)
-        .join('\n');
-      files.push({
-        path: `${dir}/${toKebabCase(className)}.dart`,
-        content: `import 'package:flutter/material.dart';
+      })
+      .filter(Boolean)
+      .join('\n');
+    files.push({
+      path: `${dir}/${toKebabCase(className)}.dart`,
+      content: `import 'package:flutter/material.dart';
 class ${className} extends StatelessWidget {
   const ${className}({super.key});
   @override
@@ -659,7 +1412,174 @@ ${paintCalls}
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 `,
-      });
+    });
+  }
+  const definitionNameById = new Map<string, string>();
+  for (const definition of ast.components) {
+    definitionNameById.set(definition.id, allocate(definition));
+  }
+  function renderDefinitionBody(node: LayoutASTNode, keys: ReadonlySet<string>, imports: Set<string>): string {
+    if (node.type === 'freehand') {
+      const freehandName = allocate(node);
+      pushFreehandWidgetFile(node, freehandName);
+      return `${freehandName}()`;
+    }
+    if (node.type === 'component-instance') {
+      const targetDef = findComponentDefinition(ast, node.instanceOf);
+      if (targetDef) {
+        const compName = definitionNameById.get(targetDef.id)!;
+        imports.add(compName);
+        const args = resolvedInstanceProps(targetDef, node.propOverrides)
+          .map(({ key, type, value }) => `${key}: ${dartLiteralForPropValue(type, value)}`)
+          .join(', ');
+        return wrapFlutterInstanceSizing(node, targetDef, `${compName}(${args})`);
+      }
+    }
+    const breakpoints = activeBreakpoints(node);
+    if (breakpoints.length > 0 && !isLeafNode(node) && node.type !== 'image' && node.type !== 'input') {
+      const branches = breakpoints
+        .slice()
+        .reverse()
+        .map((bp) => {
+          const merged = effectiveLayoutProps(node, bp);
+          return `if (constraints.maxWidth >= ${BREAKPOINT_MIN_WIDTH_PX[bp]}) {\n          return ${renderDefinitionBodyWithProps(node, merged, keys, imports)};\n        }`;
+        })
+        .join(' else ');
+      return `LayoutBuilder(\n      builder: (context, constraints) => {\n        ${branches} else {\n          return ${renderDefinitionBodyWithProps(node, node.layoutProps, keys, imports)};\n        }\n      },\n    )`;
+    }
+    return renderDefinitionBodyWithProps(node, node.layoutProps, keys, imports);
+  }
+  function renderDefinitionBodyWithProps(
+    node: LayoutASTNode,
+    layoutProps: LayoutProps,
+    keys: ReadonlySet<string>,
+    imports: Set<string>
+  ): string {
+    if (node.type === 'image') {
+      const src = node.styleProps?.src ? String(node.styleProps.src) : '';
+      return `Image.network(\n      ${dartBindableString(src, keys)},\n      fit: BoxFit.cover,\n    )`;
+    }
+    if (node.type === 'input') {
+      return `TextField(\n      decoration: InputDecoration(hintText: ${dartBindableString(node.textContent, keys)}),\n    )`;
+    }
+    if (node.type === 'button') {
+      return `ElevatedButton(\n      onPressed: () {},\n      child: Text(${dartBindableString(node.textContent, keys)}),\n    )`;
+    }
+    if (isLeafNode(node)) {
+      return `Text(${dartBindableString(node.textContent, keys)})`;
+    }
+    const children = node.children ?? [];
+    const isRow = layoutProps.display === 'flex' && layoutProps.direction === 'row';
+    const isGrid = layoutProps.display === 'grid';
+    const gap = layoutProps.gap ?? 0;
+    const childExprs = children.map((child) => renderDefinitionBody(child, keys, imports));
+    const wrapped = childExprs.map((expr, i) => wrapChild(expr, gap, i === children.length - 1, isRow));
+    let inner: string;
+    if (isGrid) {
+      inner = `GridView.count(\n      crossAxisCount: ${layoutProps.gridCols ?? 2},\n      shrinkWrap: true,\n      mainAxisSpacing: ${gap},\n      crossAxisSpacing: ${gap},\n      children: [\n        ${wrapped.join(',\n        ')},\n      ],\n    )`;
+    } else {
+      const flexWidget = isRow ? 'Row' : 'Column';
+      const mainAxis = layoutProps.alignment ? FLUTTER_MAIN_AXIS[layoutProps.alignment] : 'MainAxisAlignment.start';
+      const crossAxis = layoutProps.crossAlignment
+        ? FLUTTER_CROSS_AXIS[layoutProps.crossAlignment]
+        : 'CrossAxisAlignment.start';
+      inner = `${flexWidget}(\n      mainAxisAlignment: ${mainAxis},\n      crossAxisAlignment: ${crossAxis},\n      children: [\n        ${wrapped.join(',\n        ')},\n      ],\n    )`;
+    }
+    const padding = edgeInsetsFor(layoutProps.padding);
+    const withPadding = padding ? `Padding(\n      padding: ${padding},\n      child: ${inner},\n    )` : inner;
+    const margin = edgeInsetsFor(layoutProps.margin);
+    return margin ? `Padding(\n      padding: ${margin},\n      child: ${withPadding},\n    )` : withPadding;
+  }
+  function wrapFlutterInstanceSizing(
+    instanceNode: LayoutASTNode,
+    definition: ComponentDefinition,
+    widgetExpr: string
+  ): string {
+    const breakpoints = activeBreakpoints(instanceNode, definition.root);
+    if (breakpoints.length === 0) {
+      return flutterSizingWrap(effectiveInstanceLayoutProps(instanceNode, definition, null), widgetExpr);
+    }
+    const branches = breakpoints
+      .slice()
+      .reverse()
+      .map((bp) => {
+        const merged = effectiveInstanceLayoutProps(instanceNode, definition, bp);
+        return `if (constraints.maxWidth >= ${BREAKPOINT_MIN_WIDTH_PX[bp]}) {\n          return ${flutterSizingWrap(merged, widgetExpr)};\n        }`;
+      })
+      .join(' else ');
+    const base = effectiveInstanceLayoutProps(instanceNode, definition, null);
+    return `LayoutBuilder(\n      builder: (context, constraints) {\n        ${branches} else {\n          return ${flutterSizingWrap(base, widgetExpr)};\n        }\n      },\n    )`;
+  }
+  function flutterSizingWrap(props: LayoutProps, widgetExpr: string): string {
+    let expr = widgetExpr;
+    const padding = edgeInsetsFor(props.padding);
+    if (padding) expr = `Padding(\n      padding: ${padding},\n      child: ${expr},\n    )`;
+    if (props.width === 'full') expr = `SizedBox(width: double.infinity, child: ${expr})`;
+    else if (typeof props.width === 'number') expr = `SizedBox(width: ${props.width}, child: ${expr})`;
+    if (props.height === 'full') expr = `SizedBox(height: double.infinity, child: ${expr})`;
+    else if (typeof props.height === 'number') expr = `SizedBox(height: ${props.height}, child: ${expr})`;
+    const margin = edgeInsetsFor(props.margin);
+    if (margin) expr = `Padding(\n      padding: ${margin},\n      child: ${expr},\n    )`;
+    return expr;
+  }
+  function renderComponentDefinitionFile(definition: ComponentDefinition): void {
+    const defName = definitionNameById.get(definition.id)!;
+    const keys = exposedPropKeySet(definition);
+    const imports = new Set<string>();
+    const body = renderDefinitionBody(definition.root, keys, imports);
+    const fields = definition.exposedProps
+      .map((p) => `  final ${dartTypeForExposedProp(p.type)} ${p.key};`)
+      .join('\n');
+    const ctorParams = definition.exposedProps
+      .map((p) => `this.${p.key} = ${dartLiteralForPropValue(p.type, p.defaultValue)}`)
+      .join(', ');
+    const importLines = Array.from(imports)
+      .map((name) => `import '${toKebabCase(name)}.dart';`)
+      .join('\n');
+    files.push({
+      path: `${dir}/symbols/${toKebabCase(defName)}.dart`,
+      content: `import 'package:flutter/material.dart';
+${importLines ? importLines + '\n' : ''}
+class ${defName} extends StatelessWidget {
+  const ${defName}({super.key${ctorParams ? ', ' + ctorParams : ''}});
+${fields ? fields + '\n' : ''}  @override
+  Widget build(BuildContext context) {
+    return ${body};
+  }
+}
+`,
+    });
+  }
+  for (const definition of ast.components) {
+    renderComponentDefinitionFile(definition);
+  }
+  function renderNode(node: LayoutASTNode): string {
+    const className = allocate(node);
+    if (node.type === 'component-instance') {
+      const targetDef = findComponentDefinition(ast, node.instanceOf);
+      if (targetDef) {
+        const compName = definitionNameById.get(targetDef.id)!;
+        const args = resolvedInstanceProps(targetDef, node.propOverrides)
+          .map(({ key, type, value }) => `${key}: ${dartLiteralForPropValue(type, value)}`)
+          .join(', ');
+        files.push({
+          path: `${dir}/${toKebabCase(className)}.dart`,
+          content: `import 'package:flutter/material.dart';
+import 'symbols/${toKebabCase(compName)}.dart';
+class ${className} extends StatelessWidget {
+  const ${className}({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ${wrapFlutterInstanceSizing(node, targetDef, `${compName}(${args})`)};
+  }
+}
+`,
+        });
+        return className;
+      }
+    }
+    if (node.type === 'freehand') {
+      pushFreehandWidgetFile(node, className);
       return className;
     }
     const { layoutProps } = node;
@@ -682,8 +1602,8 @@ ${paintCalls}
       const isGrid = layoutProps.display === 'grid';
       const gap = layoutProps.gap ?? 0;
       const childWidgetNames = children.map((child) => renderNode(child));
-      const childInstances = childWidgetNames.map(
-        (name, i) => wrapChild(`const ${name}()`, gap, i === children.length - 1, isRow)
+      const childInstances = childWidgetNames.map((name, i) =>
+        wrapChild(`const ${name}()`, gap, i === children.length - 1, isRow)
       );
       let inner: string;
       if (isGrid) {
@@ -691,7 +1611,9 @@ ${paintCalls}
       } else {
         const flexWidget = isRow ? 'Row' : 'Column';
         const mainAxis = layoutProps.alignment ? FLUTTER_MAIN_AXIS[layoutProps.alignment] : 'MainAxisAlignment.start';
-        const crossAxis = layoutProps.crossAlignment ? FLUTTER_CROSS_AXIS[layoutProps.crossAlignment] : 'CrossAxisAlignment.start';
+        const crossAxis = layoutProps.crossAlignment
+          ? FLUTTER_CROSS_AXIS[layoutProps.crossAlignment]
+          : 'CrossAxisAlignment.start';
         inner = `${flexWidget}(\n      mainAxisAlignment: ${mainAxis},\n      crossAxisAlignment: ${crossAxis},\n      children: [\n        ${childInstances.join(',\n        ')},\n      ],\n    )`;
       }
       const padding = edgeInsetsFor(layoutProps.padding);

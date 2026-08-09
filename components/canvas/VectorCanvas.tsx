@@ -317,6 +317,7 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
   const resolved = useResolvedLayout(document.root, width, height);
   const flatEntries = useMemo(() => flattenTree(document.root), [document.root]);
   const [marquee, setMarquee] = useState<{ start: { x: number; y: number }; current: { x: number; y: number } } | null>(null);
+  const marqueeRef = useRef<{ start: { x: number; y: number }; current: { x: number; y: number } } | null>(null);
   const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([]);
   const isDrawingRef = useRef(false);
   const drawPointsRef = useRef<number[]>([]);
@@ -421,7 +422,8 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
       const pos = stage.getRelativePointerPosition();
       if (!pos) return;
       isMarqueeing.current = true;
-      setMarquee({ start: pos, current: pos });
+      marqueeRef.current = { start: pos, current: pos };
+      setMarquee(marqueeRef.current);
     },
     [activeTool, document.root.id, flatEntries, resolved.positions]
   );
@@ -438,7 +440,9 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
     if (!isMarqueeing.current) return;
     const pos = stage?.getRelativePointerPosition();
     if (!pos) return;
-    setMarquee((m) => (m ? { ...m, current: pos } : m));
+    if (!marqueeRef.current) return;
+    marqueeRef.current = { ...marqueeRef.current, current: pos };
+    setMarquee(marqueeRef.current);
   }, []);
   const handleStageMouseUp = useCallback(() => {
     if (isDrawingRef.current) {
@@ -456,27 +460,28 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
       return;
     }
     if (!isMarqueeing.current) {
+      marqueeRef.current = null;
       setMarquee(null);
       return;
     }
     isMarqueeing.current = false;
-    setMarquee((m) => {
-      if (!m) return null;
-      const rect = normalizeRect(m.start, m.current);
-      if (rect.width < 4 && rect.height < 4) {
-        clearSelection();
-        return null;
-      }
-      const hitIds = flatEntries
-        .filter((entry) => entry.parent !== null && !isOverlayNode(entry.node))
-        .filter((entry) => {
-          const box = resolved.positions[entry.node.id];
-          return box ? intersects(box, rect) : false;
-        })
-        .map((entry) => entry.node.id);
-      setSelection(hitIds);
-      return null;
-    });
+    const m = marqueeRef.current;
+    marqueeRef.current = null;
+    setMarquee(null);
+    if (!m) return;
+    const rect = normalizeRect(m.start, m.current);
+    if (rect.width < 4 && rect.height < 4) {
+      clearSelection();
+      return;
+    }
+    const hitIds = flatEntries
+      .filter((entry) => entry.parent !== null && !isOverlayNode(entry.node))
+      .filter((entry) => {
+        const box = resolved.positions[entry.node.id];
+        return box ? intersects(box, rect) : false;
+      })
+      .map((entry) => entry.node.id);
+    setSelection(hitIds);
   }, [addFreehandNode, clearSelection, flatEntries, resolved.positions, setSelection]);
   const containerRef = useRef<HTMLDivElement>(null);
   const handleCanvasDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
