@@ -15,7 +15,17 @@ import { isLeafNode } from '@/types/ast';
 import { effectiveLayoutProps, effectiveInstanceLayoutProps } from '@/lib/ast/responsive';
 import type { CompiledFile, CompilerLLMOutput } from './prompts';
 import { FRAMEWORK_FILE_CONVENTIONS } from './prompts';
-import { createNameAllocator, toPascalCase, toKebabCase } from './naming';
+import { createNameAllocator, toPascalCase, toKebabCase, stableSuffix } from './naming';
+import type { LineCursor, NodeLineRange } from './sourceMap';
+import {
+  advanceCursor,
+  countNewlines,
+  createLineCursor,
+  recordNodeRange,
+  seedCursorAfterHeader,
+  shiftRanges,
+  wholeFileRange,
+} from './sourceMap';
 function spacingToCSS(value: SpacingValue | undefined): string | null {
   if (value == null) return null;
   if (typeof value === 'number') return `${value}px`;
@@ -300,13 +310,13 @@ function findComponentDefinition(
 }
 function reactExprFromParts(parts: PropTokenPart[]): string {
   if (parts.length === 1 && parts[0].kind === 'prop') {
-    return `props.${parts[0].key}`;
+    return parts[0].key;
   }
   const body = parts
     .map((p) =>
       p.kind === 'text'
         ? p.value.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${')
-        : `\${props.${p.key}}`
+        : `\${${p.key}}`
     )
     .join('');
   return `\`${body}\``;
@@ -455,53 +465,69 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
     instancePrefix: string,
     depth: number,
     instanceRootNode: LayoutASTNode,
+    cursor: LineCursor,
+    ranges: NodeLineRange[],
     instanceNode?: LayoutASTNode,
     targetDefForResponsive?: ComponentDefinition
   ): string {
+    const startLine = cursor.line;
     const indent = '  '.repeat(depth);
     const className = `${instancePrefix}-${toKebabCase(node.name)}`;
+    let result: string;
     if (node.type === 'freehand') {
-      return freehandSVGMarkup(node, className, indent);
+      result = freehandSVGMarkup(node, className, indent);
+    } else {
+      const tag = semanticTagForNode(node);
+      pushCSSBlock(className, [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node, keys)]);
+      const responsiveBlock =
+        node === instanceRootNode
+          ? responsiveCSSBlocks(`.${className}`, instanceNode!, targetDefForResponsive!)
+          : responsiveCSSBlocks(`.${className}`, node);
+      if (responsiveBlock && !emittedResponsiveSelectors.has(className)) {
+        emittedResponsiveSelectors.add(className);
+        cssBlocks.push(responsiveBlock);
+      }
+      if (node.type === 'image') {
+        const alt = node.styleProps?.alt
+          ? substituteResolvedTokens(String(node.styleProps.alt), values, keys)
+          : node.name;
+        const src = node.styleProps?.src ? substituteResolvedTokens(String(node.styleProps.src), values, keys) : '';
+        result = `${indent}<img class="${className}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" />`;
+      } else if (node.type === 'input') {
+        const placeholder = substituteResolvedTokens(node.textContent, values, keys);
+        result = `${indent}<input class="${className}" type="text" placeholder="${escapeHTML(placeholder)}" />`;
+      } else if (isLeafNode(node)) {
+        const content = substituteResolvedTokens(node.textContent, values, keys);
+        result = `${indent}<${tag} class="${className}">${escapeHTML(content)}</${tag}>`;
+      } else {
+        advanceCursor(cursor, `${indent}<${tag} class="${className}">\n`);
+        const childNodes = node.children ?? [];
+        const childStrings = childNodes.map((child, i) => {
+          const s = renderResolvedInstance(
+            child,
+            values,
+            keys,
+            instancePrefix,
+            depth + 1,
+            instanceRootNode,
+            cursor,
+            ranges
+          );
+          if (i < childNodes.length - 1) advanceCursor(cursor, '\n');
+          return s;
+        });
+        const children = childStrings.join('\n');
+        result = `${indent}<${tag} class="${className}">\n${children}\n${indent}</${tag}>`;
+      }
     }
-    const tag = semanticTagForNode(node);
-    pushCSSBlock(className, [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node, keys)]);
-    const responsiveBlock =
-      node === instanceRootNode
-        ? responsiveCSSBlocks(`.${className}`, instanceNode!, targetDefForResponsive!)
-        : responsiveCSSBlocks(`.${className}`, node);
-    if (responsiveBlock && !emittedResponsiveSelectors.has(className)) {
-      emittedResponsiveSelectors.add(className);
-      cssBlocks.push(responsiveBlock);
-    }
-    if (node.type === 'image') {
-      const alt = node.styleProps?.alt
-        ? substituteResolvedTokens(String(node.styleProps.alt), values, keys)
-        : node.name;
-      const src = node.styleProps?.src ? substituteResolvedTokens(String(node.styleProps.src), values, keys) : '';
-      return `${indent}<img class="${className}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" />`;
-    }
-    if (node.type === 'input') {
-      const placeholder = substituteResolvedTokens(node.textContent, values, keys);
-      return `${indent}<input class="${className}" type="text" placeholder="${escapeHTML(placeholder)}" />`;
-    }
-    if (isLeafNode(node)) {
-      const content = substituteResolvedTokens(node.textContent, values, keys);
-      return `${indent}<${tag} class="${className}">${escapeHTML(content)}</${tag}>`;
-    }
-    const children = (node.children ?? [])
-      .map((child) =>
-        renderResolvedInstance(child, values, keys, instancePrefix, depth + 1, instanceRootNode)
-      )
-      .join('\n');
-    return `${indent}<${tag} class="${className}">\n${children}\n${indent}</${tag}>`;
+    cursor.line = startLine + countNewlines(result);
+    recordNodeRange(ranges, startLine, node.id, result);
+    return result;
   }
-  // Component definitions are never emitted as standalone files for this
-  // target: static HTML has no native import/template mechanism, and each
-  // `component-instance` below is fully inlined with resolved prop values
-  // (see `renderResolvedInstance`), so a separate definition file would be
-  // dead weight that nothing in the output ever references.
-  function renderNode(node: LayoutASTNode, depth: number): string {
+  function renderNode(node: LayoutASTNode, depth: number, cursor: LineCursor, ranges: NodeLineRange[]): string {
+    const startLine = cursor.line;
     const indent = '  '.repeat(depth);
+    let result: string;
     if (node.type === 'component-instance') {
       const targetDef = findComponentDefinition(ast, node.instanceOf);
       if (targetDef) {
@@ -511,6 +537,8 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
           values[key] = value == null ? '' : String(value);
         }
         const instancePrefix = `${toKebabCase(node.name || targetDef.name)}-${node.id.slice(0, 6)}`;
+        const commentLine = `${indent}<!-- component: ${escapeHTML(targetDef.name)} -->\n`;
+        advanceCursor(cursor, commentLine);
         const markup = renderResolvedInstance(
           targetDef.root,
           values,
@@ -518,42 +546,53 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
           instancePrefix,
           depth,
           targetDef.root,
+          cursor,
+          ranges,
           node,
           targetDef
         );
-        return `${indent}<!-- component: ${escapeHTML(targetDef.name)} -->\n${markup}`;
+        result = `${indent}<!-- component: ${escapeHTML(targetDef.name)} -->\n${markup}`;
+      } else {
+        result = `${indent}<!-- unresolved component instance: ${escapeHTML(String(node.instanceOf ?? ''))} -->`;
       }
-      return `${indent}<!-- unresolved component instance: ${escapeHTML(String(node.instanceOf ?? ''))} -->`;
+    } else {
+      const className = toKebabCase(node.name);
+      if (node.type === 'freehand') {
+        result = freehandSVGMarkup(node, className, indent);
+      } else {
+        const tag = semanticTagForNode(node);
+        const decls = [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node)];
+        pushCSSBlock(className, decls);
+        const responsiveBlock = responsiveCSSBlocks(`.${className}`, node);
+        if (responsiveBlock) cssBlocks.push(responsiveBlock);
+        if (node.type === 'image') {
+          const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
+          const src = node.styleProps?.src ? String(node.styleProps.src) : '';
+          result = `${indent}<img class="${className}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" />`;
+        } else if (node.type === 'input') {
+          const placeholder = node.textContent ? escapeHTML(node.textContent) : '';
+          result = `${indent}<input class="${className}" type="text" placeholder="${placeholder}" />`;
+        } else if (isLeafNode(node)) {
+          const content = node.textContent ? escapeHTML(node.textContent) : '';
+          result = `${indent}<${tag} class="${className}">${content}</${tag}>`;
+        } else {
+          advanceCursor(cursor, `${indent}<${tag} class="${className}">\n`);
+          const childNodes = node.children ?? [];
+          const childStrings = childNodes.map((child, i) => {
+            const s = renderNode(child, depth + 1, cursor, ranges);
+            if (i < childNodes.length - 1) advanceCursor(cursor, '\n');
+            return s;
+          });
+          const children = childStrings.join('\n');
+          result = `${indent}<${tag} class="${className}">\n${children}\n${indent}</${tag}>`;
+        }
+      }
     }
-    const className = toKebabCase(node.name);
-    if (node.type === 'freehand') {
-      return freehandSVGMarkup(node, className, indent);
-    }
-    const tag = semanticTagForNode(node);
-    const decls = [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node)];
-    pushCSSBlock(className, decls);
-    const responsiveBlock = responsiveCSSBlocks(`.${className}`, node);
-    if (responsiveBlock) cssBlocks.push(responsiveBlock);
-    if (node.type === 'image') {
-      const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
-      const src = node.styleProps?.src ? String(node.styleProps.src) : '';
-      return `${indent}<img class="${className}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" />`;
-    }
-    if (node.type === 'input') {
-      const placeholder = node.textContent ? escapeHTML(node.textContent) : '';
-      return `${indent}<input class="${className}" type="text" placeholder="${placeholder}" />`;
-    }
-    if (isLeafNode(node)) {
-      const content = node.textContent ? escapeHTML(node.textContent) : '';
-      return `${indent}<${tag} class="${className}">${content}</${tag}>`;
-    }
-    const children = (node.children ?? [])
-      .map((child) => renderNode(child, depth + 1))
-      .join('\n');
-    return `${indent}<${tag} class="${className}">\n${children}\n${indent}</${tag}>`;
+    cursor.line = startLine + countNewlines(result);
+    recordNodeRange(ranges, startLine, node.id, result);
+    return result;
   }
-  const bodyMarkup = renderNode(ast.root, 2);
-  const html = `<!DOCTYPE html>
+  const headerPrefix = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -562,7 +601,11 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-${bodyMarkup}
+`;
+  const htmlRanges: NodeLineRange[] = [];
+  const htmlCursor = seedCursorAfterHeader(headerPrefix);
+  const bodyMarkup = renderNode(ast.root, 2, htmlCursor, htmlRanges);
+  const html = `${headerPrefix}${bodyMarkup}
 </body>
 </html>
 `;
@@ -570,7 +613,7 @@ ${bodyMarkup}
   return {
     entryFile: convention.rootFileName,
     files: [
-      { path: convention.rootFileName, content: html },
+      { path: convention.rootFileName, content: html, nodeLineRanges: htmlRanges },
       { path: `${convention.componentDirectory}/styles.css`, content: css },
     ],
   };
@@ -593,83 +636,102 @@ function generateReactCSSModules(ast: LayoutASTDocument): CompilerLLMOutput {
     keys: ReadonlySet<string>,
     imports: Set<string>,
     cssRules: string[],
-    idx: { n: number }
+    idx: { n: number },
+    cursor: LineCursor,
+    ranges: NodeLineRange[]
   ): string {
+    const startLine = cursor.line;
+    let result: string;
     if (node.type === 'freehand') {
-      return freehandJSXMarkup(node, 'freehand-ink');
-    }
-    if (node.type === 'component-instance') {
-      const targetDef = findComponentDefinition(ast, node.instanceOf);
-      if (targetDef) {
-        const compName = definitionNameById.get(targetDef.id)!;
-        imports.add(compName);
-        const attrs = renderReactInstanceAttrs(targetDef, node.propOverrides);
-        const instanceClass = `vi${node.id.slice(0, 8)}`;
-        const decls = cssDeclarationsForLayoutProps(effectiveInstanceLayoutProps(node, targetDef, null), node);
-        const instanceBlock = renderCSSBlock(`.${instanceClass}`, decls);
-        const instanceResponsive = responsiveCSSBlocks(`.${instanceClass}`, node, targetDef);
-        if (instanceBlock) cssRules.push(instanceBlock);
-        if (instanceResponsive) cssRules.push(instanceResponsive);
-        return `<${compName}${attrs ? ' ' + attrs : ''} className={styles.${instanceClass}} />`;
+      result = freehandJSXMarkup(node, 'freehand-ink');
+    } else if (node.type === 'component-instance' && findComponentDefinition(ast, node.instanceOf)) {
+      const targetDef = findComponentDefinition(ast, node.instanceOf)!;
+      const compName = definitionNameById.get(targetDef.id)!;
+      imports.add(compName);
+      const attrs = renderReactInstanceAttrs(targetDef, node.propOverrides);
+      const instanceClass = `vi${stableSuffix(node.id)}`;
+      const decls = cssDeclarationsForLayoutProps(effectiveInstanceLayoutProps(node, targetDef, null), node);
+      const instanceBlock = renderCSSBlock(`.${instanceClass}`, decls);
+      const instanceResponsive = responsiveCSSBlocks(`.${instanceClass}`, node, targetDef);
+      if (instanceBlock) cssRules.push(instanceBlock);
+      if (instanceResponsive) cssRules.push(instanceResponsive);
+      result = `<${compName}${attrs ? ' ' + attrs : ''} className={styles.${instanceClass}} />`;
+    } else {
+      const cls = `n${idx.n++}`;
+      const staticDecls = [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node, keys)];
+      const cssBlock = renderCSSBlock(`.${cls}`, staticDecls);
+      if (cssBlock) cssRules.push(cssBlock);
+      const responsiveBlock = responsiveCSSBlocks(`.${cls}`, node);
+      if (responsiveBlock) cssRules.push(responsiveBlock);
+      const dynamicStyle = reactDynamicStyleAttr(node, keys);
+      if (node.type === 'image') {
+        const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
+        const src = node.styleProps?.src ? String(node.styleProps.src) : '';
+        result = `<img className={styles.${cls}}${dynamicStyle} ${reactBindableAttr('src', src, keys)} ${reactBindableAttr('alt', alt, keys)} />`;
+      } else if (node.type === 'input') {
+        result = `<input className={styles.${cls}}${dynamicStyle} type="text" ${reactBindableAttr('placeholder', node.textContent ?? '', keys)} />`;
+      } else if (node.type === 'button') {
+        result = `<button className={styles.${cls}}${dynamicStyle}>${reactBindableChild(node.textContent, keys)}</button>`;
+      } else if (isLeafNode(node)) {
+        result = `<p className={styles.${cls}}${dynamicStyle}>${reactBindableChild(node.textContent, keys)}</p>`;
+      } else {
+        advanceCursor(cursor, `<div className={styles.${cls}}${dynamicStyle}>\n`);
+        const childNodes = node.children ?? [];
+        const childStrings = childNodes.map((child, i) => {
+          const childInner = renderDefinitionBody(child, keys, imports, cssRules, idx, cursor, ranges);
+          if (i < childNodes.length - 1) advanceCursor(cursor, '\n');
+          return `      ${childInner}`;
+        });
+        const children = childStrings.join('\n');
+        result = `<div className={styles.${cls}}${dynamicStyle}>\n${children}\n    </div>`;
       }
     }
-    const cls = `n${idx.n++}`;
-    const staticDecls = [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node, keys)];
-    const cssBlock = renderCSSBlock(`.${cls}`, staticDecls);
-    if (cssBlock) cssRules.push(cssBlock);
-    const responsiveBlock = responsiveCSSBlocks(`.${cls}`, node);
-    if (responsiveBlock) cssRules.push(responsiveBlock);
-    const dynamicStyle = reactDynamicStyleAttr(node, keys);
-    if (node.type === 'image') {
-      const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
-      const src = node.styleProps?.src ? String(node.styleProps.src) : '';
-      return `<img className={styles.${cls}}${dynamicStyle} ${reactBindableAttr('src', src, keys)} ${reactBindableAttr('alt', alt, keys)} />`;
-    }
-    if (node.type === 'input') {
-      return `<input className={styles.${cls}}${dynamicStyle} type="text" ${reactBindableAttr('placeholder', node.textContent ?? '', keys)} />`;
-    }
-    if (node.type === 'button') {
-      return `<button className={styles.${cls}}${dynamicStyle}>${reactBindableChild(node.textContent, keys)}</button>`;
-    }
-    if (isLeafNode(node)) {
-      return `<p className={styles.${cls}}${dynamicStyle}>${reactBindableChild(node.textContent, keys)}</p>`;
-    }
-    const children = (node.children ?? [])
-      .map((child) => `      ${renderDefinitionBody(child, keys, imports, cssRules, idx)}`)
-      .join('\n');
-    return `<div className={styles.${cls}}${dynamicStyle}>\n${children}\n    </div>`;
+    cursor.line = startLine + countNewlines(result);
+    recordNodeRange(ranges, startLine, node.id, result);
+    return result;
   }
   function renderComponentDefinitionFile(definition: ComponentDefinition): void {
     const defName = definitionNameById.get(definition.id)!;
     const keys = exposedPropKeySet(definition);
     const imports = new Set<string>();
     const cssRules: string[] = [];
-    const rawJsx = renderDefinitionBody(definition.root, keys, imports, cssRules, { n: 0 });
+    const bodyRanges: NodeLineRange[] = [];
+    const bodyCursor = createLineCursor(1);
+    const rawJsx = renderDefinitionBody(definition.root, keys, imports, cssRules, { n: 0 }, bodyCursor, bodyRanges);
     const jsx = rawJsx.replace(
       /className=\{styles\.([^}]+)\}/,
       (_match, existing) => `className={\`\${styles.${existing}}\${className ? ' ' + className : ''}\`}`
     );
     const propsIface = `export interface ${defName}Props {\n${definition.exposedProps
       .map((p) => `  ${p.key}?: ${tsTypeForExposedProp(p.type)};`)
-      .join('\n')}${definition.exposedProps.length > 0 ? '\n' : ''}  style?: React.CSSProperties;\n}`;
+      .join('\n')}${definition.exposedProps.length > 0 ? '\n' : ''}  style?: React.CSSProperties;\n  className?: string;\n}`;
     const destructure = [
       ...definition.exposedProps.map((p) => `${p.key} = ${jsLiteralForPropValue(p.type, p.defaultValue)}`),
       'style',
+      'className',
     ].join(', ');
     const paramList = `{ ${destructure} }: ${defName}Props`;
     const importLines = [
       `import styles from './${defName}.module.css';`,
       ...Array.from(imports).map((name) => `import ${name} from '../symbols/${name}';`),
     ].join('\n');
-    files.push({
-      path: `${dir}/symbols/${defName}.tsx`,
-      content: `${importLines}\n${propsIface}
+    // `imports` is only fully known after renderDefinitionBody has run (component-instance
+    // branches populate it as a side effect), so the header's line count — and therefore
+    // where `jsx` actually starts in the final file — can't be seeded up front. Render the
+    // body against a cursor started at line 1, then shift its self-relative ranges by the
+    // real header's measured length once that header is fully known.
+    const header = `${importLines}\n${propsIface}
 export default function ${defName}(${paramList}) {
   return (
-    ${jsx}
+    `;
+    const fileRanges = shiftRanges(bodyRanges, countNewlines(header));
+    files.push({
+      path: `${dir}/symbols/${defName}.tsx`,
+      content: `${header}${jsx}
   );
 }
 `,
+      nodeLineRanges: fileRanges,
     });
     files.push({
       path: `${dir}/symbols/${defName}.module.css`,
@@ -686,21 +748,29 @@ export default function ${defName}(${paramList}) {
         const compName = definitionNameById.get(targetDef.id)!;
         const wrapperName = allocate(node);
         const attrs = renderReactInstanceAttrs(targetDef, node.propOverrides);
-        const instanceClasses = [
-          tailwindClassesForLayoutProps(effectiveInstanceLayoutProps(node, targetDef, null), node).join(' '),
-          responsiveTailwindClasses(node, targetDef),
-        ]
-          .filter(Boolean)
-          .join(' ');
-        const classAttr = instanceClasses ? ` className="${instanceClasses}"` : '';
+        const instanceClass = `vi${stableSuffix(node.id)}`;
+        const decls = cssDeclarationsForLayoutProps(effectiveInstanceLayoutProps(node, targetDef, null), node);
+        const instanceResponsive = responsiveCSSBlocks(`.${instanceClass}`, node, targetDef);
+        const cssContent =
+          (tokensCSS ? `@import './tokens.css';\n\n` : '') +
+          (renderCSSBlock(`.${instanceClass}`, decls) || `.${instanceClass} {\n}`) +
+          (instanceResponsive ? '\n\n' + instanceResponsive : '') +
+          '\n';
         files.push({
-          path: `${dir}/${wrapperName}.tsx`,
-          content: `import ${compName} from './symbols/${compName}';
+          path: `${dir}/${wrapperName}.module.css`,
+          content: cssContent,
+        });
+        const wrapperContent = `import ${compName} from './symbols/${compName}';
+import styles from './${wrapperName}.module.css';
 export interface ${wrapperName}Props {}
 export default function ${wrapperName}(_props: ${wrapperName}Props) {
-  return <${compName}${attrs ? ' ' + attrs : ''}${classAttr} />;
+  return <${compName}${attrs ? ' ' + attrs : ''} className={styles.${instanceClass}} />;
 }
-`,
+`;
+        files.push({
+          path: `${dir}/${wrapperName}.tsx`,
+          content: wrapperContent,
+          nodeLineRanges: wholeFileRange(node.id, wrapperContent),
         });
         return { componentName: wrapperName, jsxTag: wrapperName };
       }
@@ -708,15 +778,17 @@ export default function ${wrapperName}(_props: ${wrapperName}Props) {
     const componentName = allocate(node);
     if (node.type === 'freehand') {
       const jsxBody = freehandJSXMarkup(node, 'freehand-ink');
-      files.push({
-        path: `${dir}/${componentName}.tsx`,
-        content: `export interface ${componentName}Props {}
+      const freehandContent = `export interface ${componentName}Props {}
 export default function ${componentName}(_props: ${componentName}Props) {
   return (
     ${jsxBody}
   );
 }
-`,
+`;
+      files.push({
+        path: `${dir}/${componentName}.tsx`,
+        content: freehandContent,
+        nodeLineRanges: wholeFileRange(node.id, freehandContent),
       });
       return { componentName, jsxTag: componentName };
     }
@@ -751,29 +823,33 @@ export default function ${componentName}(_props: ${componentName}Props) {
       const imports = childrenResults
         .map((c) => `import ${c.componentName} from './${c.componentName}';`)
         .join('\n');
-      files.push({
-        path: `${dir}/${componentName}.tsx`,
-        content: `${imports ? imports + '\n' : ''}import styles from './${componentName}.module.css';
+      const containerContent = `${imports ? imports + '\n' : ''}import styles from './${componentName}.module.css';
 export interface ${componentName}Props {}
 export default function ${componentName}(_props: ${componentName}Props) {
   return (
     ${jsxBody}
   );
 }
-`,
+`;
+      files.push({
+        path: `${dir}/${componentName}.tsx`,
+        content: containerContent,
+        nodeLineRanges: wholeFileRange(node.id, containerContent),
       });
       return { componentName, jsxTag: componentName };
     }
-    files.push({
-      path: `${dir}/${componentName}.tsx`,
-      content: `import styles from './${componentName}.module.css';
+    const leafContent = `import styles from './${componentName}.module.css';
 export interface ${componentName}Props {}
 export default function ${componentName}(_props: ${componentName}Props) {
   return (
     ${jsxBody}
   );
 }
-`,
+`;
+    files.push({
+      path: `${dir}/${componentName}.tsx`,
+      content: leafContent,
+      nodeLineRanges: wholeFileRange(node.id, leafContent),
     });
     return { componentName, jsxTag: componentName };
   }
@@ -787,6 +863,7 @@ export default function ${componentName}(_props: ${componentName}Props) {
         .replace(new RegExp(`${rootName}.module.css`, 'g'), 'Layout.module.css')
         .replace(new RegExp(`${rootName}Props`, 'g'), 'LayoutProps')
         .replace(`export default function ${rootName}`, 'export default function Layout'),
+      nodeLineRanges: files[rootFileIndex].nodeLineRanges,
     };
   }
   if (rootCSSIndex !== -1) {
@@ -847,11 +924,6 @@ function tailwindClassesForLayoutProps(layoutProps: LayoutProps, node: LayoutAST
 function tailwindClassesForNode(node: LayoutASTNode): string[] {
   return tailwindClassesForLayoutProps(node.layoutProps, node);
 }
-/** Base (non-breakpoint) instance-level placement override, forwarded via inline
- * `style` — deterministic (inline style beats any class), unlike Tailwind utility
- * classes which have no guaranteed precedence between two conflicting arbitrary
- * values. Responsive instance-level overrides are NOT expressible this way (inline
- * style has no media-query concept); see the known-limitation note in prompts.ts. */
 function instancePlacementStyleEntries(instanceNode: LayoutASTNode): string[] {
   const props = effectiveLayoutProps(instanceNode, null);
   const entries: string[] = [];
@@ -917,50 +989,60 @@ function generateReactTailwind(ast: LayoutASTDocument): CompilerLLMOutput {
     node: LayoutASTNode,
     keys: ReadonlySet<string>,
     imports: Set<string>,
+    cursor: LineCursor,
+    ranges: NodeLineRange[],
     isRoot = false
   ): string {
+    const startLine = cursor.line;
+    let result: string;
     if (node.type === 'freehand') {
-      return freehandJSXMarkup(node, 'freehand-ink');
-    }
-    if (node.type === 'component-instance') {
-      const targetDef = findComponentDefinition(ast, node.instanceOf);
-      if (targetDef) {
-        const compName = definitionNameById.get(targetDef.id)!;
-        imports.add(compName);
-        const attrs = renderReactInstanceAttrs(targetDef, node.propOverrides);
-        const placementEntries = instancePlacementStyleEntries(node);
-        const styleAttr = placementEntries.length > 0 ? ` style={{ ${placementEntries.join(', ')} }}` : '';
-        return `<${compName}${attrs ? ' ' + attrs : ''}${styleAttr} />`;
+      result = freehandJSXMarkup(node, 'freehand-ink');
+    } else if (node.type === 'component-instance' && findComponentDefinition(ast, node.instanceOf)) {
+      const targetDef = findComponentDefinition(ast, node.instanceOf)!;
+      const compName = definitionNameById.get(targetDef.id)!;
+      imports.add(compName);
+      const attrs = renderReactInstanceAttrs(targetDef, node.propOverrides);
+      const placementEntries = instancePlacementStyleEntries(node);
+      const styleAttr = placementEntries.length > 0 ? ` style={{ ${placementEntries.join(', ')} }}` : '';
+      result = `<${compName}${attrs ? ' ' + attrs : ''}${styleAttr} />`;
+    } else {
+      const classNames = [tailwindClassesForNode(node).join(' '), responsiveTailwindClasses(node)]
+        .filter(Boolean)
+        .join(' ');
+      const styleAttr = reactStyleAttr(node, keys, isRoot ? ['...style'] : []);
+      if (node.type === 'image') {
+        const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
+        const src = node.styleProps?.src ? String(node.styleProps.src) : '';
+        result = `<img className="${classNames}"${styleAttr} ${reactBindableAttr('src', src, keys)} ${reactBindableAttr('alt', alt, keys)} />`;
+      } else if (node.type === 'input') {
+        result = `<input className="${classNames}"${styleAttr} type="text" ${reactBindableAttr('placeholder', node.textContent ?? '', keys)} />`;
+      } else if (node.type === 'button') {
+        result = `<button className="${classNames}"${styleAttr}>${reactBindableChild(node.textContent, keys)}</button>`;
+      } else if (isLeafNode(node)) {
+        result = `<p className="${classNames}"${styleAttr}>${reactBindableChild(node.textContent, keys)}</p>`;
+      } else {
+        advanceCursor(cursor, `<div className="${classNames}"${styleAttr}>\n`);
+        const childNodes = node.children ?? [];
+        const childStrings = childNodes.map((child, i) => {
+          const inner = renderDefinitionBody(child, keys, imports, cursor, ranges);
+          if (i < childNodes.length - 1) advanceCursor(cursor, '\n');
+          return `      ${inner}`;
+        });
+        const children = childStrings.join('\n');
+        result = `<div className="${classNames}"${styleAttr}>\n${children}\n    </div>`;
       }
     }
-    const classNames = [tailwindClassesForNode(node).join(' '), responsiveTailwindClasses(node)]
-      .filter(Boolean)
-      .join(' ');
-    const styleAttr = reactStyleAttr(node, keys, isRoot ? ['...style'] : []);
-    if (node.type === 'image') {
-      const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
-      const src = node.styleProps?.src ? String(node.styleProps.src) : '';
-      return `<img className="${classNames}"${styleAttr} ${reactBindableAttr('src', src, keys)} ${reactBindableAttr('alt', alt, keys)} />`;
-    }
-    if (node.type === 'input') {
-      return `<input className="${classNames}"${styleAttr} type="text" ${reactBindableAttr('placeholder', node.textContent ?? '', keys)} />`;
-    }
-    if (node.type === 'button') {
-      return `<button className="${classNames}"${styleAttr}>${reactBindableChild(node.textContent, keys)}</button>`;
-    }
-    if (isLeafNode(node)) {
-      return `<p className="${classNames}"${styleAttr}>${reactBindableChild(node.textContent, keys)}</p>`;
-    }
-    const children = (node.children ?? [])
-      .map((child) => `      ${renderDefinitionBody(child, keys, imports)}`)
-      .join('\n');
-    return `<div className="${classNames}"${styleAttr}>\n${children}\n    </div>`;
+    cursor.line = startLine + countNewlines(result);
+    recordNodeRange(ranges, startLine, node.id, result);
+    return result;
   }
   function renderComponentDefinitionFile(definition: ComponentDefinition): void {
     const defName = definitionNameById.get(definition.id)!;
     const keys = exposedPropKeySet(definition);
     const imports = new Set<string>();
-    const jsx = renderDefinitionBody(definition.root, keys, imports, true);
+    const bodyRanges: NodeLineRange[] = [];
+    const bodyCursor = createLineCursor(1);
+    const jsx = renderDefinitionBody(definition.root, keys, imports, bodyCursor, bodyRanges, true);
     const propsIface = `export interface ${defName}Props {\n${definition.exposedProps
       .map((p) => `  ${p.key}?: ${tsTypeForExposedProp(p.type)};`)
       .join('\n')}${definition.exposedProps.length > 0 ? '\n' : ''}  style?: React.CSSProperties;\n}`;
@@ -972,15 +1054,18 @@ function generateReactTailwind(ast: LayoutASTDocument): CompilerLLMOutput {
     const importLines = Array.from(imports)
       .map((name) => `import ${name} from './${name}';`)
       .join('\n');
-    files.push({
-      path: `${dir}/symbols/${defName}.tsx`,
-      content: `${importLines ? importLines + '\n' : ''}${propsIface}
+    const header = `${importLines ? importLines + '\n' : ''}${propsIface}
 export default function ${defName}(${paramList}) {
   return (
-    ${jsx}
+    `;
+    const fileRanges = shiftRanges(bodyRanges, countNewlines(header));
+    files.push({
+      path: `${dir}/symbols/${defName}.tsx`,
+      content: `${header}${jsx}
   );
 }
 `,
+      nodeLineRanges: fileRanges,
     });
   }
   for (const definition of ast.components) {
@@ -995,14 +1080,16 @@ export default function ${defName}(${paramList}) {
         const attrs = renderReactInstanceAttrs(targetDef, node.propOverrides);
         const placementEntries = instancePlacementStyleEntries(node);
         const styleAttr = placementEntries.length > 0 ? ` style={{ ${placementEntries.join(', ')} }}` : '';
-        files.push({
-          path: `${dir}/${wrapperName}.tsx`,
-          content: `import ${compName} from './symbols/${compName}';
+        const wrapperContent = `import ${compName} from './symbols/${compName}';
 export interface ${wrapperName}Props {}
 export default function ${wrapperName}(_props: ${wrapperName}Props) {
   return <${compName}${attrs ? ' ' + attrs : ''}${styleAttr} />;
 }
-`,
+`;
+        files.push({
+          path: `${dir}/${wrapperName}.tsx`,
+          content: wrapperContent,
+          nodeLineRanges: wholeFileRange(node.id, wrapperContent),
         });
         return wrapperName;
       }
@@ -1010,19 +1097,23 @@ export default function ${wrapperName}(_props: ${wrapperName}Props) {
     const componentName = allocate(node);
     if (node.type === 'freehand') {
       const jsxBody = freehandJSXMarkup(node, 'freehand-ink');
-      files.push({
-        path: `${dir}/${componentName}.tsx`,
-        content: `export interface ${componentName}Props {}
+      const freehandContent = `export interface ${componentName}Props {}
 export default function ${componentName}(_props: ${componentName}Props) {
   return (
     ${jsxBody}
   );
 }
-`,
+`;
+      files.push({
+        path: `${dir}/${componentName}.tsx`,
+        content: freehandContent,
+        nodeLineRanges: wholeFileRange(node.id, freehandContent),
       });
       return componentName;
     }
-    const classNames = tailwindClassesForNode(node).join(' ');
+    const classNames = [tailwindClassesForNode(node).join(' '), responsiveTailwindClasses(node)]
+      .filter(Boolean)
+      .join(' ');
     const styleAttr = reactStyleAttr(node, null);
     let jsxBody: string;
     if (node.type === 'image') {
@@ -1040,9 +1131,7 @@ export default function ${componentName}(_props: ${componentName}Props) {
       const childComponentNames = (node.children ?? []).map((child) => renderNode(child));
       const childTags = childComponentNames.map((name) => `      <${name} />`).join('\n');
       const imports = childComponentNames.map((name) => `import ${name} from './${name}';`).join('\n');
-      files.push({
-        path: `${dir}/${componentName}.tsx`,
-        content: `${imports ? imports + '\n' : ''}export interface ${componentName}Props {}
+      const containerContent = `${imports ? imports + '\n' : ''}export interface ${componentName}Props {}
 export default function ${componentName}(_props: ${componentName}Props) {
   return (
     <div className="${classNames}"${styleAttr}>
@@ -1050,19 +1139,25 @@ ${childTags}
     </div>
   );
 }
-`,
+`;
+      files.push({
+        path: `${dir}/${componentName}.tsx`,
+        content: containerContent,
+        nodeLineRanges: wholeFileRange(node.id, containerContent),
       });
       return componentName;
     }
-    files.push({
-      path: `${dir}/${componentName}.tsx`,
-      content: `export interface ${componentName}Props {}
+    const leafContent = `export interface ${componentName}Props {}
 export default function ${componentName}(_props: ${componentName}Props) {
   return (
     ${jsxBody}
   );
 }
-`,
+`;
+    files.push({
+      path: `${dir}/${componentName}.tsx`,
+      content: leafContent,
+      nodeLineRanges: wholeFileRange(node.id, leafContent),
     });
     return componentName;
   }
@@ -1074,6 +1169,7 @@ export default function ${componentName}(_props: ${componentName}Props) {
       content: files[rootFileIndex].content
         .replace(new RegExp(`${rootName}Props`, 'g'), 'LayoutProps')
         .replace(`export default function ${rootName}`, 'export default function Layout'),
+      nodeLineRanges: files[rootFileIndex].nodeLineRanges,
     };
   }
   return {
@@ -1112,7 +1208,7 @@ function generateVueSFC(ast: LayoutASTDocument): CompilerLLMOutput {
         const attrs = resolvedInstanceProps(targetDef, node.propOverrides)
           .map(({ key, type, value }) => vueLiteralAttr(key, type, value))
           .join(' ');
-        const instanceClass = `vi-${node.id.slice(0, 8)}`;
+         const instanceClass = `vi-${stableSuffix(node.id)}`;
         const decls = cssDeclarationsForLayoutProps(effectiveInstanceLayoutProps(node, targetDef, null), node);
         const instanceBlock = renderCSSBlock(`.${instanceClass}`, decls);
         const instanceResponsive = responsiveCSSBlocks(`.${instanceClass}`, node, targetDef);
@@ -1200,7 +1296,7 @@ ${cssRules.join('\n\n') || '.n0 {\n}'}
         const attrs = resolvedInstanceProps(targetDef, node.propOverrides)
           .map(({ key, type, value }) => vueLiteralAttr(key, type, value))
           .join(' ');
-        const instanceClass = `vi-${node.id.slice(0, 8)}`;
+        const instanceClass = `vi-${stableSuffix(node.id)}`;
         const decls = cssDeclarationsForLayoutProps(effectiveInstanceLayoutProps(node, targetDef, null), node);
         const responsiveBlock = responsiveCSSBlocks(`.${instanceClass}`, node, targetDef);
         const styleBlock = (renderCSSBlock(`.${instanceClass}`, decls) || `.${instanceClass} {\n}`) +

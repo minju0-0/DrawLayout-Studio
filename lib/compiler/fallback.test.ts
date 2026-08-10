@@ -31,13 +31,13 @@ describe('Step 13.6 — responsive + component-instance interaction (react-tailw
   });
 
   it('does NOT forward a base placement override for an instance with none (instance A)', () => {
-    const wrapperFile = files.find((f) => f.content.includes("'Definition wins at sm'"));
+    const wrapperFile = files.find((f) => f.content.includes('Definition wins at sm'));
     expect(wrapperFile).toBeDefined();
     expect(wrapperFile!.content).not.toMatch(/style=\{\{/);
   });
 
   it('forwards instance B\'s base padding override via inline style, not a conflicting Tailwind class', () => {
-    const wrapperFile = files.find((f) => f.content.includes("'Instance wins at sm'"));
+    const wrapperFile = files.find((f) => f.content.includes('Instance wins at sm'));
     expect(wrapperFile).toBeDefined();
     expect(wrapperFile!.content).toMatch(/style=\{\{\s*padding: '12px'\s*\}\}/);
   });
@@ -78,11 +78,11 @@ describe('Step 13.6 — responsive + component-instance interaction (vue-sfc)', 
   const all = joinedContent(files);
 
   it('generates a per-instance class distinct from the shared definition\'s own class', () => {
-    expect(all).toMatch(/class="vi-[0-9a-f]{8}"/);
+    expect(all).toMatch(/class="vi-[0-9a-f]{6}"/);
   });
-
+  
   it("instance B's per-instance @media block resolves padding to 20px at sm, overriding the definition's 4px", () => {
-    const viMatch = all.match(/\.vi-[0-9a-f]{8}\s*\{[^}]*padding:\s*12px;[^}]*\}\s*@media \(min-width: 640px\) \{[\s\S]*?padding:\s*20px;/);
+    const viMatch = all.match(/\.vi-[0-9a-f]{6}\s*\{[^}]*padding:\s*12px;[^}]*\}\s*@media \(min-width: 640px\) \{[\s\S]*?padding:\s*20px;/);
     expect(viMatch).not.toBeNull();
   });
 });
