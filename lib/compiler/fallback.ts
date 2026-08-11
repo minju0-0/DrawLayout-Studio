@@ -715,11 +715,6 @@ function generateReactCSSModules(ast: LayoutASTDocument): CompilerLLMOutput {
       `import styles from './${defName}.module.css';`,
       ...Array.from(imports).map((name) => `import ${name} from '../symbols/${name}';`),
     ].join('\n');
-    // `imports` is only fully known after renderDefinitionBody has run (component-instance
-    // branches populate it as a side effect), so the header's line count — and therefore
-    // where `jsx` actually starts in the final file — can't be seeded up front. Render the
-    // body against a cursor started at line 1, then shift its self-relative ranges by the
-    // real header's measured length once that header is fully known.
     const header = `${importLines}\n${propsIface}
 export default function ${defName}(${paramList}) {
   return (
@@ -1195,62 +1190,73 @@ function generateVueSFC(ast: LayoutASTDocument): CompilerLLMOutput {
     keys: ReadonlySet<string>,
     imports: Set<string>,
     cssRules: string[],
-    idx: { n: number }
+    idx: { n: number },
+    cursor: LineCursor,
+    ranges: NodeLineRange[]
   ): string {
+    const startLine = cursor.line;
+    let result: string;
     if (node.type === 'freehand') {
-      return freehandSVGMarkup(node, 'freehand-ink');
-    }
-    if (node.type === 'component-instance') {
-      const targetDef = findComponentDefinition(ast, node.instanceOf);
-      if (targetDef) {
-        const compName = definitionNameById.get(targetDef.id)!;
-        imports.add(compName);
-        const attrs = resolvedInstanceProps(targetDef, node.propOverrides)
-          .map(({ key, type, value }) => vueLiteralAttr(key, type, value))
-          .join(' ');
-         const instanceClass = `vi-${stableSuffix(node.id)}`;
-        const decls = cssDeclarationsForLayoutProps(effectiveInstanceLayoutProps(node, targetDef, null), node);
-        const instanceBlock = renderCSSBlock(`.${instanceClass}`, decls);
-        const instanceResponsive = responsiveCSSBlocks(`.${instanceClass}`, node, targetDef);
-        if (instanceBlock) cssRules.push(instanceBlock);
-        if (instanceResponsive) cssRules.push(instanceResponsive);
-        return `<${compName}${attrs ? ' ' + attrs : ''} class="${instanceClass}" />`;
+      result = freehandSVGMarkup(node, 'freehand-ink');
+    } else if (node.type === 'component-instance' && findComponentDefinition(ast, node.instanceOf)) {
+      const targetDef = findComponentDefinition(ast, node.instanceOf)!;
+      const compName = definitionNameById.get(targetDef.id)!;
+      imports.add(compName);
+      const attrs = resolvedInstanceProps(targetDef, node.propOverrides)
+        .map(({ key, type, value }) => vueLiteralAttr(key, type, value))
+        .join(' ');
+      const instanceClass = `vi-${stableSuffix(node.id)}`;
+      const decls = cssDeclarationsForLayoutProps(effectiveInstanceLayoutProps(node, targetDef, null), node);
+      const instanceBlock = renderCSSBlock(`.${instanceClass}`, decls);
+      const instanceResponsive = responsiveCSSBlocks(`.${instanceClass}`, node, targetDef);
+      if (instanceBlock) cssRules.push(instanceBlock);
+      if (instanceResponsive) cssRules.push(instanceResponsive);
+      result = `<${compName}${attrs ? ' ' + attrs : ''} class="${instanceClass}" />`;
+    } else {
+      const cls = `n${idx.n++}`;
+      const staticDecls = [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node, keys)];
+      const cssBlock = renderCSSBlock(`.${cls}`, staticDecls);
+      if (cssBlock) cssRules.push(cssBlock);
+      const responsiveBlock = responsiveCSSBlocks(`.${cls}`, node);
+      if (responsiveBlock) cssRules.push(responsiveBlock);
+      const dynamicDecls = dynamicStyleTokenEntries(node, keys, vueExprFromParts);
+      const styleAttr =
+        dynamicDecls.length > 0
+          ? ` :style="{ ${dynamicDecls.map(([k, v]) => `${k}: ${v}`).join(', ')} }"`
+          : '';
+      const tag = semanticTagForNode(node);
+      if (node.type === 'image') {
+        const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
+        const src = node.styleProps?.src ? String(node.styleProps.src) : '';
+        result = `<img class="${cls}"${styleAttr} ${vueBindableAttr('src', src, keys)} ${vueBindableAttr('alt', alt, keys)} />`;
+      } else if (node.type === 'input') {
+        result = `<input class="${cls}"${styleAttr} type="text" ${vueBindableAttr('placeholder', node.textContent ?? '', keys)} />`;
+      } else if (isLeafNode(node)) {
+        result = `<${tag} class="${cls}"${styleAttr}>${vueBindableChild(node.textContent, keys)}</${tag}>`;
+      } else {
+        advanceCursor(cursor, `<div class="${cls}"${styleAttr}>\n`);
+        const childNodes = node.children ?? [];
+        const childStrings = childNodes.map((child, i) => {
+          const inner = renderDefinitionBody(child, keys, imports, cssRules, idx, cursor, ranges);
+          if (i < childNodes.length - 1) advanceCursor(cursor, '\n');
+          return `    ${inner}`;
+        });
+        const children = childStrings.join('\n');
+        result = `<div class="${cls}"${styleAttr}>\n${children}\n  </div>`;
       }
     }
-    const cls = `n${idx.n++}`;
-    const staticDecls = [...cssDeclarationsForNode(node), ...styleOverrideDeclarations(node, keys)];
-    const cssBlock = renderCSSBlock(`.${cls}`, staticDecls);
-    if (cssBlock) cssRules.push(cssBlock);
-    const responsiveBlock = responsiveCSSBlocks(`.${cls}`, node);
-    if (responsiveBlock) cssRules.push(responsiveBlock);
-    const dynamicDecls = dynamicStyleTokenEntries(node, keys, vueExprFromParts);
-    const styleAttr =
-      dynamicDecls.length > 0
-        ? ` :style="{ ${dynamicDecls.map(([k, v]) => `${k}: ${v}`).join(', ')} }"`
-        : '';
-    const tag = semanticTagForNode(node);
-    if (node.type === 'image') {
-      const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
-      const src = node.styleProps?.src ? String(node.styleProps.src) : '';
-      return `<img class="${cls}"${styleAttr} ${vueBindableAttr('src', src, keys)} ${vueBindableAttr('alt', alt, keys)} />`;
-    }
-    if (node.type === 'input') {
-      return `<input class="${cls}"${styleAttr} type="text" ${vueBindableAttr('placeholder', node.textContent ?? '', keys)} />`;
-    }
-    if (isLeafNode(node)) {
-      return `<${tag} class="${cls}"${styleAttr}>${vueBindableChild(node.textContent, keys)}</${tag}>`;
-    }
-    const children = (node.children ?? [])
-      .map((child) => `    ${renderDefinitionBody(child, keys, imports, cssRules, idx)}`)
-      .join('\n');
-    return `<div class="${cls}"${styleAttr}>\n${children}\n  </div>`;
+    cursor.line = startLine + countNewlines(result);
+    recordNodeRange(ranges, startLine, node.id, result);
+    return result;
   }
   function renderComponentDefinitionFile(definition: ComponentDefinition): void {
     const defName = definitionNameById.get(definition.id)!;
     const keys = exposedPropKeySet(definition);
     const imports = new Set<string>();
     const cssRules: string[] = [];
-    const template = renderDefinitionBody(definition.root, keys, imports, cssRules, { n: 0 });
+    const bodyRanges: NodeLineRange[] = [];
+    const bodyCursor = createLineCursor(1);
+    const template = renderDefinitionBody(definition.root, keys, imports, cssRules, { n: 0 }, bodyCursor, bodyRanges);
     const propsIface =
       definition.exposedProps.length > 0
         ? `interface Props {\n${definition.exposedProps
@@ -1269,22 +1275,24 @@ function generateVueSFC(ast: LayoutASTDocument): CompilerLLMOutput {
     const importLines = Array.from(imports)
       .map((name) => `import ${name} from './${name}.vue';`)
       .join('\n');
-    files.push({
-      path: `${dir}/symbols/${defName}.vue`,
-      content: `<script setup lang="ts">
+    const header = `<script setup lang="ts">
 ${importLines ? importLines + '\n' : ''}${propsIface}
 ${scriptDefine}
 </script>
 <template>
-  ${template}
+  `;
+    const fileRanges = shiftRanges(bodyRanges, countNewlines(header));
+    files.push({
+      path: `${dir}/symbols/${defName}.vue`,
+      content: `${header}${template}
 </template>
 <style scoped>
 ${cssRules.join('\n\n') || '.n0 {\n}'}
 </style>
 `,
+      nodeLineRanges: fileRanges,
     });
-  }
-  for (const definition of ast.components) {
+  }  for (const definition of ast.components) {
     renderComponentDefinitionFile(definition);
   }
   function renderNode(node: LayoutASTNode): string {
@@ -1301,9 +1309,7 @@ ${cssRules.join('\n\n') || '.n0 {\n}'}
         const responsiveBlock = responsiveCSSBlocks(`.${instanceClass}`, node, targetDef);
         const styleBlock = (renderCSSBlock(`.${instanceClass}`, decls) || `.${instanceClass} {\n}`) +
           (responsiveBlock ? '\n\n' + responsiveBlock : '');
-        files.push({
-          path: `${dir}/${wrapperName}.vue`,
-          content: `<script setup lang="ts">
+        const wrapperContent = `<script setup lang="ts">
 import ${compName} from './symbols/${compName}.vue';
 </script>
 <template>
@@ -1312,7 +1318,11 @@ import ${compName} from './symbols/${compName}.vue';
 <style scoped>
 ${styleBlock}
 </style>
-`,
+`;
+        files.push({
+          path: `${dir}/${wrapperName}.vue`,
+          content: wrapperContent,
+          nodeLineRanges: wholeFileRange(node.id, wrapperContent),
         });
         return wrapperName;
       }
@@ -1320,14 +1330,16 @@ ${styleBlock}
     const componentName = allocate(node);
     if (node.type === 'freehand') {
       const template = freehandSVGMarkup(node, 'freehand-ink');
-      files.push({
-        path: `${dir}/${componentName}.vue`,
-        content: `<script setup lang="ts">
+      const freehandContent = `<script setup lang="ts">
 </script>
 <template>
   ${template}
 </template>
-`,
+`;
+      files.push({
+        path: `${dir}/${componentName}.vue`,
+        content: freehandContent,
+        nodeLineRanges: wholeFileRange(node.id, freehandContent),
       });
       return componentName;
     }
@@ -1351,9 +1363,7 @@ ${styleBlock}
       const imports = childComponentNames
         .map((name) => `import ${name} from './${name}.vue';`)
         .join('\n');
-      files.push({
-        path: `${dir}/${componentName}.vue`,
-        content: `<script setup lang="ts">
+      const containerContent = `<script setup lang="ts">
 ${imports}
 </script>
 <template>
@@ -1364,13 +1374,15 @@ ${childTags}
 <style scoped>
 ${styleBlock}
 </style>
-`,
+`;
+      files.push({
+        path: `${dir}/${componentName}.vue`,
+        content: containerContent,
+        nodeLineRanges: wholeFileRange(node.id, containerContent),
       });
       return componentName;
     }
-    files.push({
-      path: `${dir}/${componentName}.vue`,
-      content: `<script setup lang="ts">
+    const leafContent = `<script setup lang="ts">
 </script>
 <template>
   ${template}
@@ -1378,7 +1390,11 @@ ${styleBlock}
 <style scoped>
 ${styleBlock}
 </style>
-`,
+`;
+    files.push({
+      path: `${dir}/${componentName}.vue`,
+      content: leafContent,
+      nodeLineRanges: wholeFileRange(node.id, leafContent),
     });
     return componentName;
   }
@@ -1389,7 +1405,11 @@ ${styleBlock}
     if (tokensCSS) {
       content = content.replace('<style scoped>', `<style scoped>\n@import './tokens.css';\n`);
     }
-    files[rootFileIndex] = { path: `${dir}/Layout.vue`, content };
+    files[rootFileIndex] = {
+      path: `${dir}/Layout.vue`,
+      content,
+      nodeLineRanges: files[rootFileIndex].nodeLineRanges,
+    };
   }
   return {
     entryFile: `${dir}/Layout.vue`,
@@ -1482,9 +1502,7 @@ ${fields.join('\n')}
       })
       .filter(Boolean)
       .join('\n');
-    files.push({
-      path: `${dir}/${toKebabCase(className)}.dart`,
-      content: `import 'package:flutter/material.dart';
+    const freehandContent = `import 'package:flutter/material.dart';
 class ${className} extends StatelessWidget {
   const ${className}({super.key});
   @override
@@ -1507,84 +1525,165 @@ ${paintCalls}
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-`,
+`;
+    files.push({
+      path: `${dir}/${toKebabCase(className)}.dart`,
+      content: freehandContent,
+      nodeLineRanges: wholeFileRange(node.id, freehandContent),
     });
   }
   const definitionNameById = new Map<string, string>();
   for (const definition of ast.components) {
-    definitionNameById.set(definition.id, allocate(definition));
+    definitionNameById.set(definition.id, toPascalCase(definition.name));
   }
-  function renderDefinitionBody(node: LayoutASTNode, keys: ReadonlySet<string>, imports: Set<string>): string {
+  // NOTE (Finding 2, tracked as follow-up — out of scope for Task 9.2 per Decision 1):
+  // the top-level renderNode() tree below (as opposed to this renderDefinitionBody()
+  // used for ComponentDefinition subtrees) does not consult activeBreakpoints()/
+  // LayoutBuilder at all, so a plain tree node's `responsive` overrides (e.g. the
+  // "responsive-panel" fixture node) are silently dropped in Flutter output. Not
+  // fixed here; renderNode's responsive handling needs its own pass.
+  function renderDefinitionBody(
+    node: LayoutASTNode,
+    keys: ReadonlySet<string>,
+    imports: Set<string>,
+    cursor: LineCursor,
+    ranges: NodeLineRange[]
+  ): string {
     if (node.type === 'freehand') {
+      const startLine = cursor.line;
       const freehandName = allocate(node);
       pushFreehandWidgetFile(node, freehandName);
-      return `${freehandName}()`;
+      const result = `${freehandName}()`;
+      cursor.line = startLine + countNewlines(result);
+      recordNodeRange(ranges, startLine, node.id, result);
+      return result;
     }
     if (node.type === 'component-instance') {
       const targetDef = findComponentDefinition(ast, node.instanceOf);
       if (targetDef) {
+        // Decision 2: the recorded range for a component-instance call site covers
+        // the FULL wrapFlutterInstanceSizing() output — including any outer
+        // Padding/SizedBox sizing wrappers it injects (and, when responsive, every
+        // LayoutBuilder branch) — not just the bare `CompName(args)` expression.
+        const startLine = cursor.line;
         const compName = definitionNameById.get(targetDef.id)!;
         imports.add(compName);
         const args = resolvedInstanceProps(targetDef, node.propOverrides)
           .map(({ key, type, value }) => `${key}: ${dartLiteralForPropValue(type, value)}`)
           .join(', ');
-        return wrapFlutterInstanceSizing(node, targetDef, `${compName}(${args})`);
+        const result = wrapFlutterInstanceSizing(node, targetDef, `${compName}(${args})`);
+        cursor.line = startLine + countNewlines(result);
+        recordNodeRange(ranges, startLine, node.id, result);
+        return result;
       }
     }
     const breakpoints = activeBreakpoints(node);
     if (breakpoints.length > 0 && !isLeafNode(node) && node.type !== 'image' && node.type !== 'input') {
-      const branches = breakpoints
-        .slice()
-        .reverse()
-        .map((bp) => {
-          const merged = effectiveLayoutProps(node, bp);
-          return `if (constraints.maxWidth >= ${BREAKPOINT_MIN_WIDTH_PX[bp]}) {\n          return ${renderDefinitionBodyWithProps(node, merged, keys, imports)};\n        }`;
-        })
-        .join(' else ');
-      return `LayoutBuilder(\n      builder: (context, constraints) => {\n        ${branches} else {\n          return ${renderDefinitionBodyWithProps(node, node.layoutProps, keys, imports)};\n        }\n      },\n    )`;
+      // Each breakpoint branch re-renders `node` via renderDefinitionBodyWithProps,
+      // which records its own range for node.id at the branch's real position in
+      // the file. That intentionally yields multiple NodeLineRange entries for the
+      // same node id — one per LayoutBuilder branch — which the data model already
+      // tolerates (see Session Context: "Nodes with responsive overrides render
+      // multiple times... producing multiple line ranges per node ID").
+      const header = `LayoutBuilder(\n      builder: (context, constraints) {\n        `;
+      advanceCursor(cursor, header);
+      const orderedBreakpoints = breakpoints.slice().reverse();
+      const branchParts: string[] = [];
+      orderedBreakpoints.forEach((bp, i) => {
+        if (i > 0) advanceCursor(cursor, ' else ');
+        const merged = effectiveLayoutProps(node, bp);
+        const prefix = `if (constraints.maxWidth >= ${BREAKPOINT_MIN_WIDTH_PX[bp]}) {\n          return `;
+        advanceCursor(cursor, prefix);
+        const branchExpr = renderDefinitionBodyWithProps(node, merged, keys, imports, cursor, ranges);
+        const suffix = `;\n        }`;
+        advanceCursor(cursor, suffix);
+        branchParts.push(`${prefix}${branchExpr}${suffix}`);
+      });
+      const branches = branchParts.join(' else ');
+      advanceCursor(cursor, ' else {\n          return ');
+      const fallbackExpr = renderDefinitionBodyWithProps(node, node.layoutProps, keys, imports, cursor, ranges);
+      const footer = `;\n        }\n      },\n    )`;
+      advanceCursor(cursor, footer);
+      return `${header}${branches} else {\n          return ${fallbackExpr}${footer}`;
     }
-    return renderDefinitionBodyWithProps(node, node.layoutProps, keys, imports);
+    return renderDefinitionBodyWithProps(node, node.layoutProps, keys, imports, cursor, ranges);
   }
   function renderDefinitionBodyWithProps(
     node: LayoutASTNode,
     layoutProps: LayoutProps,
     keys: ReadonlySet<string>,
-    imports: Set<string>
+    imports: Set<string>,
+    cursor: LineCursor,
+    ranges: NodeLineRange[]
   ): string {
+    const startLine = cursor.line;
+    let result: string;
     if (node.type === 'image') {
       const src = node.styleProps?.src ? String(node.styleProps.src) : '';
-      return `Image.network(\n      ${dartBindableString(src, keys)},\n      fit: BoxFit.cover,\n    )`;
-    }
-    if (node.type === 'input') {
-      return `TextField(\n      decoration: InputDecoration(hintText: ${dartBindableString(node.textContent, keys)}),\n    )`;
-    }
-    if (node.type === 'button') {
-      return `ElevatedButton(\n      onPressed: () {},\n      child: Text(${dartBindableString(node.textContent, keys)}),\n    )`;
-    }
-    if (isLeafNode(node)) {
-      return `Text(${dartBindableString(node.textContent, keys)})`;
-    }
-    const children = node.children ?? [];
-    const isRow = layoutProps.display === 'flex' && layoutProps.direction === 'row';
-    const isGrid = layoutProps.display === 'grid';
-    const gap = layoutProps.gap ?? 0;
-    const childExprs = children.map((child) => renderDefinitionBody(child, keys, imports));
-    const wrapped = childExprs.map((expr, i) => wrapChild(expr, gap, i === children.length - 1, isRow));
-    let inner: string;
-    if (isGrid) {
-      inner = `GridView.count(\n      crossAxisCount: ${layoutProps.gridCols ?? 2},\n      shrinkWrap: true,\n      mainAxisSpacing: ${gap},\n      crossAxisSpacing: ${gap},\n      children: [\n        ${wrapped.join(',\n        ')},\n      ],\n    )`;
+      result = `Image.network(\n      ${dartBindableString(src, keys)},\n      fit: BoxFit.cover,\n    )`;
+    } else if (node.type === 'input') {
+      result = `TextField(\n      decoration: InputDecoration(hintText: ${dartBindableString(node.textContent, keys)}),\n    )`;
+    } else if (node.type === 'button') {
+      result = `ElevatedButton(\n      onPressed: () {},\n      child: Text(${dartBindableString(node.textContent, keys)}),\n    )`;
+    } else if (isLeafNode(node)) {
+      result = `Text(${dartBindableString(node.textContent, keys)})`;
     } else {
-      const flexWidget = isRow ? 'Row' : 'Column';
-      const mainAxis = layoutProps.alignment ? FLUTTER_MAIN_AXIS[layoutProps.alignment] : 'MainAxisAlignment.start';
-      const crossAxis = layoutProps.crossAlignment
-        ? FLUTTER_CROSS_AXIS[layoutProps.crossAlignment]
-        : 'CrossAxisAlignment.start';
-      inner = `${flexWidget}(\n      mainAxisAlignment: ${mainAxis},\n      crossAxisAlignment: ${crossAxis},\n      children: [\n        ${wrapped.join(',\n        ')},\n      ],\n    )`;
+      // Decision 2: this branch is where a container's own Padding(padding:)/
+      // Padding(margin:) sizing wrappers get applied. The prefix/suffix text for
+      // both wrappers is advanced over the cursor *before* the children are
+      // rendered (margin outermost, then padding, matching the nesting order the
+      // final string is assembled in below), so nested children's own recorded
+      // ranges land at their true position inside the wrapped expression, and this
+      // node's own final recordNodeRange() call (at the bottom of the function)
+      // covers the full wrapped expression, not just the bare Row/Column/GridView.
+      const children = node.children ?? [];
+      const isRow = layoutProps.display === 'flex' && layoutProps.direction === 'row';
+      const isGrid = layoutProps.display === 'grid';
+      const gap = layoutProps.gap ?? 0;
+      const padding = edgeInsetsFor(layoutProps.padding);
+      const margin = edgeInsetsFor(layoutProps.margin);
+      const marginPrefix = margin ? `Padding(\n      padding: ${margin},\n      child: ` : '';
+      const marginSuffix = margin ? `,\n    )` : '';
+      const paddingPrefix = padding ? `Padding(\n      padding: ${padding},\n      child: ` : '';
+      const paddingSuffix = padding ? `,\n    )` : '';
+      advanceCursor(cursor, marginPrefix);
+      advanceCursor(cursor, paddingPrefix);
+      const header = isGrid
+        ? `GridView.count(\n      crossAxisCount: ${layoutProps.gridCols ?? 2},\n      shrinkWrap: true,\n      mainAxisSpacing: ${gap},\n      crossAxisSpacing: ${gap},\n      children: [\n        `
+        : (() => {
+            const flexWidget = isRow ? 'Row' : 'Column';
+            const mainAxis = layoutProps.alignment ? FLUTTER_MAIN_AXIS[layoutProps.alignment] : 'MainAxisAlignment.start';
+            const crossAxis = layoutProps.crossAlignment
+              ? FLUTTER_CROSS_AXIS[layoutProps.crossAlignment]
+              : 'CrossAxisAlignment.start';
+            return `${flexWidget}(\n      mainAxisAlignment: ${mainAxis},\n      crossAxisAlignment: ${crossAxis},\n      children: [\n        `;
+          })();
+      advanceCursor(cursor, header);
+      const wrapped: string[] = [];
+      children.forEach((child, i) => {
+        const childExpr = renderDefinitionBody(child, keys, imports, cursor, ranges);
+        const isLast = i === children.length - 1;
+        let piece = childExpr;
+        if (!isLast && gap > 0) {
+          const sizedBox = isRow ? `SizedBox(width: ${gap})` : `SizedBox(height: ${gap})`;
+          const gapSuffix = `,\n        ${sizedBox}`;
+          advanceCursor(cursor, gapSuffix);
+          piece = `${childExpr}${gapSuffix}`;
+        }
+        wrapped.push(piece);
+        if (i < children.length - 1) advanceCursor(cursor, ',\n        ');
+      });
+      const footer = `,\n      ],\n    )`;
+      advanceCursor(cursor, footer);
+      const inner = `${header}${wrapped.join(',\n        ')}${footer}`;
+      const withPadding = padding ? `${paddingPrefix}${inner}${paddingSuffix}` : inner;
+      result = margin ? `${marginPrefix}${withPadding}${marginSuffix}` : withPadding;
+      advanceCursor(cursor, paddingSuffix);
+      advanceCursor(cursor, marginSuffix);
     }
-    const padding = edgeInsetsFor(layoutProps.padding);
-    const withPadding = padding ? `Padding(\n      padding: ${padding},\n      child: ${inner},\n    )` : inner;
-    const margin = edgeInsetsFor(layoutProps.margin);
-    return margin ? `Padding(\n      padding: ${margin},\n      child: ${withPadding},\n    )` : withPadding;
+    cursor.line = startLine + countNewlines(result);
+    recordNodeRange(ranges, startLine, node.id, result);
+    return result;
   }
   function wrapFlutterInstanceSizing(
     instanceNode: LayoutASTNode,
@@ -1622,7 +1721,9 @@ ${paintCalls}
     const defName = definitionNameById.get(definition.id)!;
     const keys = exposedPropKeySet(definition);
     const imports = new Set<string>();
-    const body = renderDefinitionBody(definition.root, keys, imports);
+    const bodyRanges: NodeLineRange[] = [];
+    const bodyCursor = createLineCursor(1);
+    const body = renderDefinitionBody(definition.root, keys, imports, bodyCursor, bodyRanges);
     const fields = definition.exposedProps
       .map((p) => `  final ${dartTypeForExposedProp(p.type)} ${p.key};`)
       .join('\n');
@@ -1632,20 +1733,24 @@ ${paintCalls}
     const importLines = Array.from(imports)
       .map((name) => `import '${toKebabCase(name)}.dart';`)
       .join('\n');
-    files.push({
-      path: `${dir}/symbols/${toKebabCase(defName)}.dart`,
-      content: `import 'package:flutter/material.dart';
+    const header = `import 'package:flutter/material.dart';
 ${importLines ? importLines + '\n' : ''}
 class ${defName} extends StatelessWidget {
   const ${defName}({super.key${ctorParams ? ', ' + ctorParams : ''}});
 ${fields ? fields + '\n' : ''}  @override
   Widget build(BuildContext context) {
-    return ${body};
+    return `;
+    const fileRanges = shiftRanges(bodyRanges, countNewlines(header));
+    const symbolsDir = dir.replace(/\/generated$/, '');
+    files.push({
+      path: `${symbolsDir}/symbols/${toKebabCase(defName)}.dart`,
+      content: `${header}${body};
   }
 }
 `,
+      nodeLineRanges: fileRanges,
     });
-  }
+  }``
   for (const definition of ast.components) {
     renderComponentDefinitionFile(definition);
   }
@@ -1654,24 +1759,27 @@ ${fields ? fields + '\n' : ''}  @override
     if (node.type === 'component-instance') {
       const targetDef = findComponentDefinition(ast, node.instanceOf);
       if (targetDef) {
+        const instanceClassName = toPascalCase(node.id);
         const compName = definitionNameById.get(targetDef.id)!;
         const args = resolvedInstanceProps(targetDef, node.propOverrides)
           .map(({ key, type, value }) => `${key}: ${dartLiteralForPropValue(type, value)}`)
           .join(', ');
-        files.push({
-          path: `${dir}/${toKebabCase(className)}.dart`,
-          content: `import 'package:flutter/material.dart';
+        const instanceContent = `import 'package:flutter/material.dart';
 import 'symbols/${toKebabCase(compName)}.dart';
-class ${className} extends StatelessWidget {
-  const ${className}({super.key});
+class ${instanceClassName} extends StatelessWidget {
+  const ${instanceClassName}({super.key});
   @override
   Widget build(BuildContext context) {
     return ${wrapFlutterInstanceSizing(node, targetDef, `${compName}(${args})`)};
   }
 }
-`,
+`;
+        files.push({
+          path: `${dir}/${toKebabCase(instanceClassName)}.dart`,
+          content: instanceContent,
+          nodeLineRanges: wholeFileRange(node.id, instanceContent),
         });
-        return className;
+        return instanceClassName;
       }
     }
     if (node.type === 'freehand') {
@@ -1717,9 +1825,7 @@ class ${className} extends StatelessWidget {
       const importLines = Array.from(new Set(childWidgetNames))
         .map((name) => `import '${toKebabCase(name)}.dart';`)
         .join('\n');
-      files.push({
-        path: `${dir}/${toKebabCase(className)}.dart`,
-        content: `import 'package:flutter/material.dart';
+      const containerContent = `import 'package:flutter/material.dart';
 ${importLines ? importLines + '\n' : ''}
 class ${className} extends StatelessWidget {
   const ${className}({super.key});
@@ -1728,15 +1834,17 @@ class ${className} extends StatelessWidget {
     return ${coreWidget};
   }
 }
-`,
+`;
+      files.push({
+        path: `${dir}/${toKebabCase(className)}.dart`,
+        content: containerContent,
+        nodeLineRanges: wholeFileRange(node.id, containerContent),
       });
       return className;
     }
     const margin = edgeInsetsFor(layoutProps.margin);
     const wrapped = margin ? `Padding(\n      padding: ${margin},\n      child: ${coreWidget},\n    )` : coreWidget;
-    files.push({
-      path: `${dir}/${toKebabCase(className)}.dart`,
-      content: `import 'package:flutter/material.dart';
+    const leafContent = `import 'package:flutter/material.dart';
 class ${className} extends StatelessWidget {
   const ${className}({super.key});
   @override
@@ -1744,7 +1852,11 @@ class ${className} extends StatelessWidget {
     return ${wrapped};
   }
 }
-`,
+`;
+    files.push({
+      path: `${dir}/${toKebabCase(className)}.dart`,
+      content: leafContent,
+      nodeLineRanges: wholeFileRange(node.id, leafContent),
     });
     return className;
   }
@@ -1754,6 +1866,7 @@ class ${className} extends StatelessWidget {
     files[rootFileIndex] = {
       path: `${dir}/layout.dart`,
       content: files[rootFileIndex].content.replace(new RegExp(rootName, 'g'), 'Layout'),
+      nodeLineRanges: files[rootFileIndex].nodeLineRanges,
     };
   }
   return {
