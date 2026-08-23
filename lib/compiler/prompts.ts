@@ -5,6 +5,11 @@ import type {
 } from '@/types/ast';
 import { isFrameworkTarget } from '@/types/ast';
 import type { NodeLineRange } from './sourceMap';
+import {
+  NODE_MARKER_START_PREFIX,
+  NODE_MARKER_END_PREFIX,
+  resolveNodeLineRangesAndStripMarkers,
+} from './sourceMap';
 export interface CompiledFile {
   path: string;
   content: string;
@@ -104,6 +109,13 @@ RESPONSIVE OVERRIDES (mandatory):
 - Merge each breakpoint's delta over the node's own base layoutProps per key (a delta only overrides the keys it specifies; every other key keeps its base value). This applies to any node, not only containers.
 - COMPONENT-INSTANCE NODES ("type": "component-instance") are the one case with two authors: the referenced ComponentDefinition's own "root" node may itself declare "responsive", and the instance node in the caller's tree may ALSO declare its own "responsive". Resolve both at each breakpoint, then merge per key with the INSTANCE's value winning over the DEFINITION's for any key both specify — the call site is always the more specific author, exactly like "propOverrides" already wins over "exposedProps" defaultValue.
 - Never let a responsive delta on one node affect siblings, ancestors, or (for a component-instance) the definition's other instances elsewhere in the tree.`;
+const NODE_MARKER_RULES = `
+NODE LINE MARKERS (mandatory — required for the editor's code↔canvas highlight sync; the compiler pipeline computes real line numbers from these itself, it does NOT ask you to report them, so follow the placement rule exactly):
+- For every AST node you render (every node that has an "id" in the AST you were given — including leaf and freehand nodes, but never for structural wrapper elements you invent that don't correspond to an AST node), emit two single-purpose marker comments, each entirely alone on its own line, using the target language's native comment syntax for the context you're in (HTML or a Vue "<template>" block -> "<!-- ... -->"; JSX/TSX -> "{/* ... */}"; CSS -> "/* ... */"; Dart -> "// ...").
+  - Immediately BEFORE the line that begins rendering the node (its opening tag/widget call): a line containing exactly "${NODE_MARKER_START_PREFIX}<nodeId>", with "<nodeId>" replaced by that node's real "id" from the AST, verbatim.
+  - Immediately AFTER the line that ends the node's rendering (after its closing tag/widget call, including all of its children): a line containing exactly "${NODE_MARKER_END_PREFIX}<nodeId>".
+- Never place a start marker, an end marker, or any rendered content together on the same line as each other — every marker line contains nothing but that one marker comment.
+- These markers are a build-time-only compiler contract, mechanically parsed and then stripped from the final output after you respond — do not omit them to keep output "clean", and do not use any other comment convention in their place.`;
 const OUTPUT_CONTRACT_RULES = `
 OUTPUT CONTRACT (mandatory):
 - Respond with RAW JSON ONLY. No markdown code fences (no \`\`\`), no leading/trailing prose, no explanations, no comments outside the JSON string values.
@@ -220,6 +232,7 @@ export function getSystemPromptForTarget(
     HIERARCHY_RULES,
     FREEHAND_RULES,
     RESPONSIVE_COMPONENT_RULES,
+    NODE_MARKER_RULES,
     fragment.trim(),
     `FILE CONVENTIONS: primary extension "${convention.primaryExtension}"${
       convention.styleExtension ? `, style extension "${convention.styleExtension}"` : ''
@@ -247,6 +260,7 @@ export function buildCompilationPromptParts(
     HIERARCHY_RULES,
     FREEHAND_RULES,
     RESPONSIVE_COMPONENT_RULES,
+    NODE_MARKER_RULES,
     fragment.trim(),
     `FILE CONVENTIONS: primary extension "${convention.primaryExtension}"${
       convention.styleExtension ? `, style extension "${convention.styleExtension}"` : ''
@@ -291,5 +305,17 @@ export function parseCompilerLLMOutput(raw: string): CompilerLLMOutput {
   if (!candidate.files.some((f) => f.path === candidate.entryFile)) {
     throw new Error('parseCompilerLLMOutput: entryFile does not match any file in "files".');
   }
+  // NODE_MARKER_RULES asks the model to bracket each rendered node with
+  // marker comments rather than self-report line numbers. Resolve those
+  // markers into real NodeLineRange data deterministically here, and strip
+  // the marker comments so they never reach shipped output.
+  candidate.files = candidate.files.map((file) => {
+    const { content, nodeLineRanges } = resolveNodeLineRangesAndStripMarkers(file.content);
+    return {
+      ...file,
+      content,
+      nodeLineRanges: nodeLineRanges.length > 0 ? nodeLineRanges : undefined,
+    };
+  });
   return candidate;
 }

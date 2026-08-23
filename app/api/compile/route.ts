@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@clerk/nextjs/server';
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import type { CompilerLLMOutput } from '@/lib/compiler/prompts';
@@ -11,31 +12,47 @@ import { computeASTHash, getCachedCompilation, setCachedCompilation } from '@/li
 import { parseLayoutASTDocument, frameworkTargetSchema } from '@/lib/validations/ast';
 import type { FrameworkTarget, LayoutASTDocument } from '@/types/ast';
 import type { CompileSource, SSEEventMap } from '@/lib/compiler/events';
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
+
 const GEMINI_MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
 const GEMINI_MAX_OUTPUT_TOKENS = 32_768;
 const GEMINI_TEMPERATURE = 0.15;
+
 const compileRequestSchema = z.object({
   document: z.unknown(),
   target: frameworkTargetSchema.optional(),
 });
+
 function encodeSSE<K extends keyof SSEEventMap>(event: K, data: SSEEventMap[K]): Uint8Array {
   const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   return new TextEncoder().encode(payload);
 }
+
 class SSEWriter {
   private closed = false;
+
   constructor(private readonly controller: ReadableStreamDefaultController<Uint8Array>) {}
+
   send<K extends keyof SSEEventMap>(event: K, data: SSEEventMap[K]): void {
     if (this.closed) return;
-    this.controller.enqueue(encodeSSE(event, data));
+    try {
+      this.controller.enqueue(encodeSSE(event, data));
+    } catch {
+      this.closed = true;
+    }
   }
+
   close(): void {
     if (this.closed) return;
     this.closed = true;
-    this.controller.close();
+    try {
+      this.controller.close();
+    } catch {
+      // Controller may already be closed by runtime or client disconnect
+    }
   }
 }
 function sendCompiledResult(
@@ -112,6 +129,10 @@ async function runLLMCompilation(
       }
     }
   } catch (err) {
+    if (signal.aborted) {
+      writer.close();
+      return;
+    }
     runDeterministicFallback(
       writer,
       hash,
@@ -127,6 +148,10 @@ async function runLLMCompilation(
     sendCompiledResult(writer, hash, 'llm', output);
     writer.close();
   } catch (err) {
+    if (signal.aborted) {
+      writer.close();
+      return;
+    }
     runDeterministicFallback(
       writer,
       hash,
@@ -136,7 +161,36 @@ async function runLLMCompilation(
     );
   }
 }
+
+const userRateLimitMap = new Map<string, number[]>();
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_WINDOW = 30;
+
+function checkRateLimit(userId: string): boolean {
+  const now = Date.now();
+  const timestamps = userRateLimitMap.get(userId) ?? [];
+  const recent = timestamps.filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
+  if (recent.length >= MAX_REQUESTS_PER_WINDOW) {
+    return false;
+  }
+  recent.push(now);
+  userRateLimitMap.set(userId, recent);
+  return true;
+}
+
 export async function POST(req: NextRequest): Promise<Response> {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (!checkRateLimit(userId)) {
+    return NextResponse.json(
+      { error: 'Rate limit exceeded. Maximum 30 compilations per minute. Please try again shortly.' },
+      { status: 429 }
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await req.json();

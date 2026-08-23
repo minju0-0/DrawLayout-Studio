@@ -46,25 +46,25 @@ export function SaveStatusIndicator({
             type="button"
             onClick={onRetry}
             className={cn(
-              'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-danger transition-colors hover:bg-danger-muted',
+              'flex items-center gap-1.5 rounded border border-danger/30 bg-danger-muted px-2 py-0.5 font-mono text-[11px] font-medium text-danger transition-colors hover:bg-danger/20',
               className
             )}
           >
-            <CloudOff size={13} />
-            Save failed
-            <RotateCw size={11} />
+            <CloudOff size={12} />
+            <span>Save error</span>
+            <RotateCw size={10} className="animate-spin-slow" />
           </button>
         </TooltipTrigger>
-        <TooltipContent>{error ?? 'Retry saving this layout.'}</TooltipContent>
+        <TooltipContent>{error ?? 'Click to retry saving layout.'}</TooltipContent>
       </Tooltip>
     );
   }
 
   if (status === 'saving') {
     return (
-      <div className={cn('flex items-center gap-1.5 px-2 py-1 text-xs text-text-muted', className)}>
-        <Loader2 size={13} className="animate-spin" />
-        Saving…
+      <div className={cn('flex items-center gap-1.5 px-2 py-0.5 font-mono text-[11px] text-accent-generative', className)}>
+        <span className="h-1.5 w-1.5 rounded-full bg-accent-generative animate-ping inline-block" />
+        <span>Saving…</span>
       </div>
     );
   }
@@ -73,9 +73,9 @@ export function SaveStatusIndicator({
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <div className={cn('flex items-center gap-1.5 px-2 py-1 text-xs text-text-muted', className)}>
-            <CheckCircle2 size={13} className="text-success" />
-            Saved {relativeTime(lastSavedAt, now)}
+          <div className={cn('flex items-center gap-1.5 px-2 py-0.5 font-mono text-[11px] text-text-muted', className)}>
+            <span className="h-1.5 w-1.5 rounded-full bg-success inline-block" />
+            <span className="tabular-nums">Saved {relativeTime(lastSavedAt, now)}</span>
           </div>
         </TooltipTrigger>
         <TooltipContent>{new Date(lastSavedAt).toLocaleString()}</TooltipContent>
@@ -84,8 +84,9 @@ export function SaveStatusIndicator({
   }
 
   return (
-    <div className={cn('flex items-center gap-1.5 px-2 py-1 text-xs text-text-disabled', className)}>
-      All changes saved locally
+    <div className={cn('flex items-center gap-1.5 px-2 py-0.5 font-mono text-[11px] text-text-disabled', className)}>
+      <span className="h-1.5 w-1.5 rounded-full bg-border-default inline-block" />
+      <span>Local sync</span>
     </div>
   );
 }

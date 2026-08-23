@@ -153,3 +153,96 @@ describe('Task 9.2 — nodeLineRanges for generateFlutter', () => {
     expect(range!.endLine).toBe(instanceFile!.content.split('\n').length);
   });
 });
+
+describe('Security — XSS and CSS injection sanitization', () => {
+  it('escapes single quotes and prevents javascript: URLs in button onclick actions', () => {
+    const maliciousDoc: typeof doc = {
+      version: '1.0.0',
+      metadata: {
+        title: 'XSS Test',
+        targetFramework: 'html-css',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+      tokens: [],
+      components: [],
+      root: {
+        id: 'root-1',
+        type: 'container',
+        name: 'Root',
+        layoutProps: { display: 'block' },
+        children: [
+          {
+            id: 'btn-1',
+            type: 'button',
+            name: 'Malicious Button',
+            textContent: 'Click me',
+            layoutProps: { display: 'block' },
+            styleProps: {
+              actionType: 'url',
+              actionUrl: "https://example.com', '_self'); alert('xss');",
+            },
+          },
+          {
+            id: 'btn-2',
+            type: 'button',
+            name: 'JS Protocol Button',
+            textContent: 'JS Protocol',
+            layoutProps: { display: 'block' },
+            styleProps: {
+              actionType: 'url',
+              actionUrl: 'javascript:alert(1)',
+            },
+          },
+        ],
+      },
+    };
+
+    const { files } = compileASTWithFallback(maliciousDoc, 'html-css');
+    const indexHtml = files.find((f) => f.path === 'index.html');
+    expect(indexHtml).toBeDefined();
+    // Verify single quote is escaped as \' so it cannot break out of JS string literal
+    expect(indexHtml!.content).not.toContain("', '_self'); alert('xss');");
+    expect(indexHtml!.content).toContain("\\'");
+    // Verify javascript: protocol is sanitized to #
+    expect(indexHtml!.content).not.toContain('javascript:alert(1)');
+    expect(indexHtml!.content).toContain("window.open('#', '_blank')");
+  });
+
+  it('sanitizes malicious CSS injection in styleProps', () => {
+    const maliciousCSSDoc: typeof doc = {
+      version: '1.0.0',
+      metadata: {
+        title: 'CSS Injection Test',
+        targetFramework: 'html-css',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+      tokens: [],
+      components: [],
+      root: {
+        id: 'root-1',
+        type: 'container',
+        name: 'Root',
+        layoutProps: { display: 'block' },
+        children: [
+          {
+            id: 'card-1',
+            type: 'card',
+            name: 'Injected Card',
+            layoutProps: { display: 'block' },
+            styleProps: {
+              color: 'red; } body { display: none; } /*',
+            },
+          },
+        ],
+      },
+    };
+
+    const { files } = compileASTWithFallback(maliciousCSSDoc, 'html-css');
+    const cssFile = files.find((f) => f.path.endsWith('.css'));
+    expect(cssFile).toBeDefined();
+    // Must not contain curly braces or semicolons inside property value
+    expect(cssFile!.content).not.toContain('body { display: none');
+  });
+});

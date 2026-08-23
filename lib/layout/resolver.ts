@@ -10,25 +10,34 @@ import type {
 } from '@/types/ast';
 import { isOverlayNode } from '@/types/ast';
 import { effectiveLayoutProps } from '@/lib/ast/responsive';
+
 type YogaModule = YogaAPI;
 let yogaModulePromise: Promise<YogaModule> | null = null;
+
 export function getYoga(): Promise<YogaModule> {
   if (!yogaModulePromise) {
     yogaModulePromise = loadYoga();
   }
   return yogaModulePromise;
 }
+
 export interface ResolveViewport {
   width: number;
   height: number;
 }
+
 export type ResolvedPositionMap = Record<string, ResolvedPosition>;
+
 export interface ResolveLayoutResult {
   positions: ResolvedPositionMap;
 }
+
 const DEFAULT_LEAF_WIDTH = 120;
 const DEFAULT_LEAF_HEIGHT = 40;
 const DEFAULT_GRID_ROW_HEIGHT = 100;
+const DEFAULT_FRAME_WIDTH = 1440;
+const DEFAULT_FRAME_HEIGHT = 900;
+
 export async function resolveLayout(
   root: LayoutASTNode,
   viewport: ResolveViewport,
@@ -36,13 +45,74 @@ export async function resolveLayout(
 ): Promise<ResolveLayoutResult> {
   const Yoga = await getYoga();
   const positions: ResolvedPositionMap = {};
+
   const rootProps = effectiveLayoutProps(root, activeBreakpoint);
   const rootWidth = resolveRootDimension(rootProps.width, viewport.width);
   const rootHeight = resolveRootDimension(rootProps.height, viewport.height);
   positions[root.id] = { x: 0, y: 0, width: rootWidth, height: rootHeight };
-  resolveSubtree(root, positions, Yoga, activeBreakpoint);
+
+  // Detect whether root acts as an infinite Figma canvas containing top-level frames/sections
+  const children = root.children ?? [];
+  const hasFramesOrSections = children.some(
+    (c) => c.type === 'frame' || c.type === 'section' || c.x !== undefined
+  );
+
+  if (hasFramesOrSections) {
+    let currentSpawnX = 80;
+    for (const topNode of children) {
+      if (isOverlayNode(topNode)) {
+        const ox = topNode.x !== undefined ? topNode.x : (topNode.position?.x ?? 0);
+        const oy = topNode.y !== undefined ? topNode.y : (topNode.position?.y ?? 0);
+        const ow = topNode.width !== undefined ? topNode.width : (topNode.position?.width ?? 0);
+        const oh = topNode.height !== undefined ? topNode.height : (topNode.position?.height ?? 0);
+        positions[topNode.id] = { x: ox, y: oy, width: ow, height: oh };
+        continue;
+      }
+
+      const explicitWidth =
+        topNode.width ??
+        (typeof topNode.layoutProps.width === 'number'
+          ? topNode.layoutProps.width
+          : topNode.type === 'frame'
+            ? DEFAULT_FRAME_WIDTH
+            : topNode.type === 'section'
+              ? 1600
+              : DEFAULT_LEAF_WIDTH);
+
+      const explicitHeight =
+        topNode.height ??
+        (typeof topNode.layoutProps.height === 'number'
+          ? topNode.layoutProps.height
+          : topNode.type === 'frame'
+            ? DEFAULT_FRAME_HEIGHT
+            : topNode.type === 'section'
+              ? 1000
+              : DEFAULT_LEAF_HEIGHT);
+
+      const nodeX = topNode.x !== undefined ? topNode.x : currentSpawnX;
+      const nodeY = topNode.y !== undefined ? topNode.y : 80;
+
+      positions[topNode.id] = {
+        x: nodeX,
+        y: nodeY,
+        width: explicitWidth,
+        height: explicitHeight,
+      };
+
+      currentSpawnX = nodeX + explicitWidth + 80;
+
+      if (topNode.children && topNode.children.length > 0) {
+        resolveSubtree(topNode, positions, Yoga, activeBreakpoint);
+      }
+    }
+  } else {
+    // Standard flow layout for single-page root trees
+    resolveSubtree(root, positions, Yoga, activeBreakpoint);
+  }
+
   return { positions };
 }
+
 function resolveRootDimension(
   value: LayoutProps['width'] | LayoutProps['height'],
   viewportSize: number
@@ -50,6 +120,7 @@ function resolveRootDimension(
   if (typeof value === 'number') return value;
   return viewportSize;
 }
+
 function resolveSubtree(
   node: LayoutASTNode,
   positions: ResolvedPositionMap,
@@ -58,31 +129,83 @@ function resolveSubtree(
 ): void {
   const children = node.children;
   if (!children || children.length === 0) return;
+
   const nodeBox = positions[node.id];
   if (!nodeBox) return;
+
   const flowChildren = children.filter((child) => !isOverlayNode(child));
   const overlayChildren = children.filter(isOverlayNode);
+
   for (const overlay of overlayChildren) {
-    positions[overlay.id] = overlay.position ?? {
-      x: nodeBox.x,
-      y: nodeBox.y,
-      width: 0,
-      height: 0,
+    const rawX = overlay.x !== undefined ? overlay.x : (overlay.position?.x ?? 0);
+    const rawY = overlay.y !== undefined ? overlay.y : (overlay.position?.y ?? 0);
+    const ow = overlay.width !== undefined ? overlay.width : (overlay.position?.width ?? 0);
+    const oh = overlay.height !== undefined ? overlay.height : (overlay.position?.height ?? 0);
+
+    // If overlay is inside a parent frame/container, offset by parent coordinates unless already absolute
+    const ox = node.type === 'frame' || node.type === 'section' ? nodeBox.x + rawX : rawX;
+    const oy = node.type === 'frame' || node.type === 'section' ? nodeBox.y + rawY : rawY;
+
+    positions[overlay.id] = {
+      x: ox,
+      y: oy,
+      width: ow,
+      height: oh,
     };
   }
-  if (flowChildren.length === 0) return;
+
+  // Freeform mode (Frame, Section, Group, or when children have explicit x/y positions)
+  const isFreeformContainer =
+    node.type === 'frame' ||
+    node.type === 'section' ||
+    node.type === 'group' ||
+    node.autoLayout === false ||
+    flowChildren.some((c) => c.x !== undefined || c.y !== undefined);
+
+  if (isFreeformContainer) {
+    for (const child of flowChildren) {
+      const childWidth =
+        child.width ??
+        (typeof child.layoutProps.width === 'number'
+          ? child.layoutProps.width
+          : DEFAULT_LEAF_WIDTH);
+      const childHeight =
+        child.height ??
+        (typeof child.layoutProps.height === 'number'
+          ? child.layoutProps.height
+          : DEFAULT_LEAF_HEIGHT);
+      const childX = nodeBox.x + (child.x ?? 0);
+      const childY = nodeBox.y + (child.y ?? 0);
+
+      positions[child.id] = {
+        x: childX,
+        y: childY,
+        width: childWidth,
+        height: childHeight,
+      };
+
+      if (child.children && child.children.length > 0) {
+        resolveSubtree(child, positions, Yoga, activeBreakpoint);
+      }
+    }
+    return;
+  }
+
+  // Auto Layout mode (Flex or Grid within containers that explicitly use autoLayout)
   const nodeProps = effectiveLayoutProps(node, activeBreakpoint);
   if (nodeProps.display === 'grid') {
     resolveGridChildren(nodeProps, flowChildren, nodeBox, positions, activeBreakpoint);
   } else {
     resolveFlexChildren(nodeProps, flowChildren, nodeBox, positions, Yoga, activeBreakpoint);
   }
+
   for (const child of flowChildren) {
     if (child.children && child.children.length > 0) {
       resolveSubtree(child, positions, Yoga, activeBreakpoint);
     }
   }
 }
+
 function resolveFlexChildren(
   nodeProps: LayoutProps,
   flowChildren: LayoutASTNode[],
@@ -96,13 +219,19 @@ function resolveFlexChildren(
     yogaRoot.setWidth(nodeBox.width);
     yogaRoot.setHeight(nodeBox.height);
     applyContainerProps(yogaRoot, nodeProps, Yoga);
+
     const yogaChildren = flowChildren.map((child) => {
       const yogaChild = Yoga.Node.create();
-      applyChildDimensions(yogaChild, effectiveLayoutProps(child, activeBreakpoint), Yoga);
+      const childProps = effectiveLayoutProps(child, activeBreakpoint);
+      const explicitW = child.width ?? childProps.width;
+      const explicitH = child.height ?? childProps.height;
+      applyChildDimensions(yogaChild, { ...childProps, width: explicitW, height: explicitH }, Yoga);
       return yogaChild;
     });
+
     yogaChildren.forEach((yogaChild, index) => yogaRoot.insertChild(yogaChild, index));
     yogaRoot.calculateLayout(nodeBox.width, nodeBox.height, Yoga.DIRECTION_LTR);
+
     flowChildren.forEach((child, index) => {
       const computed = yogaChildren[index].getComputedLayout();
       positions[child.id] = {
@@ -116,6 +245,7 @@ function resolveFlexChildren(
     yogaRoot.freeRecursive();
   }
 }
+
 function applyContainerProps(
   yogaNode: YogaNodeHandle,
   props: LayoutProps,
@@ -133,6 +263,7 @@ function applyContainerProps(
   applySpacing(yogaNode, 'setPadding', props.padding, Yoga);
   applySpacing(yogaNode, 'setMargin', props.margin, Yoga);
 }
+
 function applyChildDimensions(
   yogaNode: YogaNodeHandle,
   props: LayoutProps,
@@ -142,6 +273,7 @@ function applyChildDimensions(
   applySize(yogaNode, 'setHeight', 'setHeightPercent', 'setHeightAuto', props.height, DEFAULT_LEAF_HEIGHT, Yoga);
   applySpacing(yogaNode, 'setMargin', props.margin, Yoga);
 }
+
 function applySize(
   yogaNode: YogaNodeHandle,
   setPx: 'setWidth' | 'setHeight',
@@ -163,6 +295,7 @@ function applySize(
     yogaNode[setPx](value);
   }
 }
+
 function applySpacing(
   yogaNode: YogaNodeHandle,
   setter: 'setPadding' | 'setMargin',
@@ -170,14 +303,6 @@ function applySpacing(
   Yoga: YogaModule
 ): void {
   if (value == null) return;
-  // IMPORTANT: do not do `const fn = yogaNode[setter]` and call `fn(...)`
-  // afterwards. yoga-layout's WASM (embind) node methods are bound to the
-  // underlying native instance through `this` — detaching the method from
-  // `yogaNode` before invoking it drops that binding, and calling it with
-  // `this === undefined` throws inside Yoga's minified glue code (surfaces
-  // as a cryptic "undefined is not an object (evaluating '...')" TypeError,
-  // not a helpful one). Always invoke as `yogaNode[setter](...)` so `this`
-  // stays bound to `yogaNode`.
   if (typeof value === 'number') {
     yogaNode[setter](Yoga.EDGE_ALL, value);
     return;
@@ -196,6 +321,7 @@ function applySpacing(
   yogaNode[setter](Yoga.EDGE_BOTTOM, bottom);
   yogaNode[setter](Yoga.EDGE_LEFT, left);
 }
+
 function mapMainAlignment(
   alignment: LayoutProps['alignment'],
   Yoga: YogaModule
@@ -214,6 +340,7 @@ function mapMainAlignment(
       return Yoga.JUSTIFY_FLEX_START;
   }
 }
+
 function mapCrossAlignment(
   crossAlignment: LayoutProps['crossAlignment'],
   Yoga: YogaModule
@@ -231,6 +358,7 @@ function mapCrossAlignment(
       return Yoga.ALIGN_STRETCH;
   }
 }
+
 function resolveGridChildren(
   nodeProps: LayoutProps,
   flowChildren: LayoutASTNode[],
@@ -244,23 +372,44 @@ function resolveGridChildren(
   const contentWidth = Math.max(0, nodeBox.width - padLeft - padRight);
   const colWidth =
     cols > 0 ? (contentWidth - gap * (cols - 1)) / cols : contentWidth;
+
+  // Pass 1: Compute maximum height for each row
+  const rowMaxHeights: number[] = [];
+  flowChildren.forEach((child, index) => {
+    const childProps = effectiveLayoutProps(child, activeBreakpoint);
+    const row = Math.floor(index / cols);
+    const childHeight =
+      typeof childProps.height === 'number' ? childProps.height : DEFAULT_GRID_ROW_HEIGHT;
+    rowMaxHeights[row] = Math.max(rowMaxHeights[row] ?? 0, childHeight);
+  });
+
+  // Pass 2: Compute cumulative Y offsets per row
+  const rowOffsets: number[] = [];
+  let currentY = nodeBox.y + padTop;
+  for (let r = 0; r < rowMaxHeights.length; r++) {
+    rowOffsets[r] = currentY;
+    currentY += rowMaxHeights[r] + gap;
+  }
+
+  // Pass 3: Position each child in its cell
   flowChildren.forEach((child, index) => {
     const childProps = effectiveLayoutProps(child, activeBreakpoint);
     const col = index % cols;
     const row = Math.floor(index / cols);
-    const rowHeight =
-      typeof childProps.height === 'number' ? childProps.height : DEFAULT_GRID_ROW_HEIGHT;
+    const childHeight =
+      typeof childProps.height === 'number' ? childProps.height : (rowMaxHeights[row] ?? DEFAULT_GRID_ROW_HEIGHT);
     const x = nodeBox.x + padLeft + col * (colWidth + gap);
-    const y = nodeBox.y + padTop + row * (rowHeight + gap);
+    const y = rowOffsets[row] ?? (nodeBox.y + padTop);
     positions[child.id] = {
       x,
       y,
       width: Math.max(0, colWidth),
-      height: Math.max(0, rowHeight),
+      height: Math.max(0, childHeight),
     };
   });
   void padBottom;
 }
+
 function spacingToQuad(
   value: SpacingValue | undefined
 ): [number, number, number, number] {
@@ -271,4 +420,4 @@ function spacingToQuad(
     return [vertical, horizontal, vertical, horizontal];
   }
   return value;
-} 
+}

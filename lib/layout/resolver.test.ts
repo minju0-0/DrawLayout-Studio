@@ -128,4 +128,97 @@ describe('resolveLayout', () => {
     // The overlay must not have consumed flex flow space from sibling 'a'.
     expect(positions.a.x).toBe(0);
   });
+
+  it('positions top-level frames side-by-side at their world coordinates', async () => {
+    const frame1 = node({
+      id: 'frame-desktop',
+      type: 'frame',
+      name: 'Desktop',
+      x: 80,
+      y: 80,
+      width: 1440,
+      height: 900,
+      autoLayout: true,
+      layoutProps: { display: 'flex', direction: 'column', width: 1440, height: 900 },
+      children: [
+        node({ id: 'btn', type: 'button', name: 'Btn', layoutProps: { display: 'block', width: 120, height: 40 }, textContent: 'Click' }),
+      ],
+    });
+    const frame2 = node({
+      id: 'frame-mobile',
+      type: 'frame',
+      name: 'Mobile',
+      x: 1600,
+      y: 80,
+      width: 390,
+      height: 844,
+      autoLayout: true,
+      layoutProps: { display: 'flex', direction: 'column', width: 390, height: 844 },
+    });
+
+    const root = node({
+      id: 'root',
+      type: 'container',
+      name: 'Canvas Root',
+      layoutProps: { display: 'block', width: 'auto', height: 'auto' },
+      children: [frame1, frame2],
+    });
+
+    const { positions } = await resolveLayout(root, { width: 2500, height: 1200 });
+    expect(positions['frame-desktop']).toEqual({ x: 80, y: 80, width: 1440, height: 900 });
+    expect(positions['frame-mobile']).toEqual({ x: 1600, y: 80, width: 390, height: 844 });
+    expect(positions.btn.x).toBe(80);
+    expect(positions.btn.y).toBe(80);
+  });
+
+  it('resolves freeform children using their explicit x, y relative to parent frame', async () => {
+    const frame = node({
+      id: 'freeform-frame',
+      type: 'frame',
+      name: 'Freeform Frame',
+      x: 100,
+      y: 100,
+      width: 800,
+      height: 600,
+      autoLayout: false,
+      layoutProps: { display: 'block', width: 800, height: 600 },
+      children: [
+        node({ id: 'shape1', type: 'rectangle', name: 'Rect', x: 20, y: 30, width: 100, height: 50, layoutProps: { display: 'block', width: 100, height: 50 } }),
+        node({ id: 'shape2', type: 'ellipse', name: 'Circle', x: 200, y: 150, width: 80, height: 80, layoutProps: { display: 'block', width: 80, height: 80 } }),
+      ],
+    });
+
+    const root = node({
+      id: 'root',
+      type: 'container',
+      name: 'Root',
+      layoutProps: { display: 'block', width: 'auto', height: 'auto' },
+      children: [frame],
+    });
+
+    const { positions } = await resolveLayout(root, { width: 1200, height: 800 });
+    expect(positions.shape1).toEqual({ x: 120, y: 130, width: 100, height: 50 });
+    expect(positions.shape2).toEqual({ x: 300, y: 250, width: 80, height: 80 });
+  });
+
+  it('correctly computes grid row Y offsets when row 1 has mixed-height children', async () => {
+    const root = node({
+      id: 'root',
+      type: 'grid',
+      name: 'Grid',
+      layoutProps: { display: 'grid', gridCols: 2, gap: 10, padding: 0, width: 'full', height: 'full' },
+      children: [
+        // Row 1: Cell 0 is 80px high, Cell 1 is 120px high -> Max row 1 height = 120px
+        node({ id: 'c0', type: 'card', name: 'C0', layoutProps: { display: 'block', height: 80 } }),
+        node({ id: 'c1', type: 'card', name: 'C1', layoutProps: { display: 'block', height: 120 } }),
+        // Row 2: Cell 2 should start at 120 (max height of row 1) + 10 (gap) = 130px
+        node({ id: 'c2', type: 'card', name: 'C2', layoutProps: { display: 'block', height: 60 } }),
+      ],
+    });
+
+    const { positions } = await resolveLayout(root, { width: 400, height: 400 });
+    expect(positions.c0.y).toBe(0);
+    expect(positions.c1.y).toBe(0);
+    expect(positions.c2.y).toBe(130);
+  });
 });

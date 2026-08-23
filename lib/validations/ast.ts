@@ -186,6 +186,16 @@ export const exposedPropSchema = z
     defaultValue: z.unknown(),
   })
   .strict();
+export const horizontalConstraintSchema = z.enum(['left', 'right', 'left-right', 'center', 'scale']);
+export const verticalConstraintSchema = z.enum(['top', 'bottom', 'top-bottom', 'center', 'scale']);
+export const layoutConstraintsSchema = z
+  .object({
+    horizontal: horizontalConstraintSchema.optional(),
+    vertical: verticalConstraintSchema.optional(),
+  })
+  .strict();
+export const sizingModeSchema = z.enum(['fixed', 'hug', 'fill']);
+
 const MAX_AST_DEPTH = 64;
 export type LayoutASTNodeInput = z.infer<typeof layoutASTNodeSchema>;
 export const layoutASTNodeSchema: z.ZodType<LayoutASTNode> = z.lazy(() =>
@@ -200,6 +210,18 @@ export const layoutASTNodeSchema: z.ZodType<LayoutASTNode> = z.lazy(() =>
       textContent: z.string().max(10_000).optional(),
       promptDirective: z.string().min(1).max(2_000).optional(),
       children: z.array(layoutASTNodeSchema).optional(),
+      x: z.number().finite().optional(),
+      y: z.number().finite().optional(),
+      width: z.number().finite().nonnegative().optional(),
+      height: z.number().finite().nonnegative().optional(),
+      rotation: z.number().finite().optional(),
+      autoLayout: z.boolean().optional(),
+      clipContent: z.boolean().optional(),
+      locked: z.boolean().optional(),
+      hidden: z.boolean().optional(),
+      constraints: layoutConstraintsSchema.optional(),
+      sizingHorizontal: sizingModeSchema.optional(),
+      sizingVertical: sizingModeSchema.optional(),
       position: resolvedPositionSchema.optional(),
       isOverlay: z.boolean().optional(),
       strokeData: z.array(freehandStrokeSchema).optional(),

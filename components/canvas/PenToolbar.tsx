@@ -16,8 +16,7 @@ const TOOLS: Array<{ id: ToolMode; label: string; shortcut: string; icon: React.
 
 // Token-aware swatches first (sourced from the document's DesignToken list
 // where available), with the node-type "freehand" accent and a neutral
-// dark/light pair as sensible always-available fallbacks (Section 9).
-const FALLBACK_SWATCHES = [colors.nodeType.freehand, '#38bdf8', '#fbbf24', '#34d399', '#ffffff', '#0b0b0f'];
+const FALLBACK_SWATCHES = ['#388BFD', '#D29922', '#3FB950', '#F85149', '#F0F3F6', '#0B0F14'];
 
 export interface PenToolbarProps {
   className?: string;
@@ -48,7 +47,7 @@ export function PenToolbar({ className }: PenToolbarProps): React.JSX.Element {
       role="toolbar"
       aria-label="Drawing tools"
       className={cn(
-        'flex items-center gap-2 rounded-lg border border-border-default bg-surface/90 p-1.5 shadow-md backdrop-blur',
+        'flex items-center gap-2 rounded border border-border-default bg-surface-modal/95 p-1 shadow-xl backdrop-blur-md',
         className
       )}
     >
@@ -63,12 +62,13 @@ export function PenToolbar({ className }: PenToolbarProps): React.JSX.Element {
                 aria-pressed={activeTool === id}
                 aria-label={`${label} tool (${shortcut})`}
                 onClick={() => setActiveTool(id)}
+                className="h-7 w-7"
               >
-                <Icon size={14} />
+                <Icon size={13} />
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              {label} <span className="text-text-muted">({shortcut})</span>
+              {label} <span className="font-mono text-text-muted">({shortcut})</span>
             </TooltipContent>
           </Tooltip>
         ))}
@@ -86,15 +86,15 @@ export function PenToolbar({ className }: PenToolbarProps): React.JSX.Element {
                 aria-pressed={strokeColor === swatch}
                 onClick={() => setStrokeColor(swatch)}
                 className={cn(
-                  'h-5 w-5 shrink-0 rounded-full border transition',
+                  'h-4.5 w-4.5 shrink-0 rounded-xs border transition',
                   strokeColor === swatch
-                    ? 'border-accent-primary ring-2 ring-accent-primary-hover ring-offset-1 ring-offset-surface'
-                    : 'border-border-strong hover:border-accent-primary'
+                    ? 'border-accent-structure ring-1.5 ring-accent-structure ring-offset-1 ring-offset-surface'
+                    : 'border-border-default hover:border-accent-structure'
                 )}
                 style={{ backgroundColor: swatch }}
               />
             ))}
-            <label className="relative h-5 w-5 shrink-0 cursor-pointer overflow-hidden rounded-full border border-dashed border-border-strong">
+            <label className="relative h-4.5 w-4.5 shrink-0 cursor-pointer overflow-hidden rounded-xs border border-dashed border-border-default">
               <input
                 type="color"
                 aria-label="Custom stroke color"
@@ -105,8 +105,8 @@ export function PenToolbar({ className }: PenToolbarProps): React.JSX.Element {
             </label>
           </div>
           <div className="h-4 w-px bg-border-default" aria-hidden />
-          <div className="flex items-center gap-1.5">
-            <label htmlFor="stroke-width" className="text-[11px] text-text-muted">
+          <div className="flex items-center gap-1.5 font-mono text-[10px]">
+            <label htmlFor="stroke-width" className="text-text-muted uppercase">
               Width
             </label>
             <input
@@ -117,9 +117,9 @@ export function PenToolbar({ className }: PenToolbarProps): React.JSX.Element {
               step={1}
               value={strokeWidth}
               onChange={handleWidthChange}
-              className="w-16 accent-accent-primary"
+              className="w-14 accent-accent-structure cursor-pointer"
             />
-            <span className="w-5 text-right text-[11px] tabular-nums text-text-muted">{strokeWidth}</span>
+            <span className="w-4 text-right tabular-nums text-text-primary font-semibold">{strokeWidth}</span>
           </div>
         </>
       )}

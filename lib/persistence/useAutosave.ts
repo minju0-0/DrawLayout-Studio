@@ -32,7 +32,7 @@ const DEFAULT_DEBOUNCE_MS = 1_500;
 async function persistDocument(
   layoutId: string,
   document: LayoutASTDocument
-): Promise<{ success: true } | { success: false; error: string }> {
+): Promise<{ success: true } | { success: false; error: string; notFound?: boolean }> {
   try {
     const response = await fetch(`/api/layouts/${layoutId}`, {
       method: 'PATCH',
@@ -41,7 +41,11 @@ async function persistDocument(
     });
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
-      return { success: false, error: body?.error ?? `Save failed with status ${response.status}.` };
+      return {
+        success: false,
+        error: body?.error ?? `Save failed with status ${response.status}.`,
+        notFound: response.status === 404,
+      };
     }
     return { success: true };
   } catch (err) {
@@ -100,6 +104,9 @@ export function useAutosave({
       } else {
         setStatus('error');
         setError(result.error);
+        if (result.notFound) {
+          queuedRef.current = false;
+        }
       }
       inFlightRef.current = null;
       if (queuedRef.current) {

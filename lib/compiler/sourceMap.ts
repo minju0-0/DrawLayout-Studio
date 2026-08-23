@@ -99,3 +99,54 @@ export function shiftRanges(ranges: NodeLineRange[], deltaLines: number): NodeLi
 export function wholeFileRange(nodeId: string, content: string): NodeLineRange[] {
   return [{ nodeId, startLine: 1, endLine: 1 + countNewlines(content) }];
 }
+export const NODE_ID_ATTR = 'data-drawlayout-node-id';
+export const NODE_MARKER_START_PREFIX = '@dl-node:';
+export const NODE_MARKER_END_PREFIX = '@dl-node-end:';
+export function resolveNodeLineRangesAndStripMarkers(content: string): {
+  content: string;
+  nodeLineRanges: NodeLineRange[];
+} {
+  const startPattern = new RegExp(`${NODE_MARKER_START_PREFIX}([A-Za-z0-9_-]+)`);
+  const endPattern = new RegExp(`${NODE_MARKER_END_PREFIX}([A-Za-z0-9_-]+)`);
+  const rawLines = content.split('\n');
+  const isMarkerLine: boolean[] = new Array(rawLines.length).fill(false);
+  const pendingStarts = new Map<string, number>();
+  const rawRanges: NodeLineRange[] = [];
+  for (let i = 0; i < rawLines.length; i++) {
+    const startMatch = rawLines[i].match(startPattern);
+    if (startMatch) {
+      isMarkerLine[i] = true;
+      pendingStarts.set(startMatch[1], i + 2);
+      continue;
+    }
+    const endMatch = rawLines[i].match(endPattern);
+    if (endMatch) {
+      isMarkerLine[i] = true;
+      const nodeId = endMatch[1];
+      const startLine = pendingStarts.get(nodeId);
+      if (startLine !== undefined) {
+        rawRanges.push({ nodeId, startLine, endLine: i });
+        pendingStarts.delete(nodeId);
+      }
+    }
+  }
+  let removedSoFar = 0;
+  const rawToStripped = new Array<number>(rawLines.length + 1).fill(-1);
+  for (let i = 0; i < rawLines.length; i++) {
+    if (isMarkerLine[i]) {
+      removedSoFar += 1;
+    } else {
+      rawToStripped[i + 1] = i + 1 - removedSoFar;
+    }
+  }
+  const strippedLines = rawLines.filter((_, i) => !isMarkerLine[i]);
+  const nodeLineRanges: NodeLineRange[] = [];
+  for (const range of rawRanges) {
+    const mappedStart = rawToStripped[range.startLine] ?? -1;
+    const mappedEnd = rawToStripped[range.endLine] ?? -1;
+    if (mappedStart > 0 && mappedEnd > 0 && mappedEnd >= mappedStart) {
+      nodeLineRanges.push({ nodeId: range.nodeId, startLine: mappedStart, endLine: mappedEnd });
+    }
+  }
+  return { content: strippedLines.join('\n'), nodeLineRanges };
+}

@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DrawLayout Studio — redesign preview</title>
+<style>
+  :root, .dark {
+    color-scheme: dark;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --color-app: #0B0F14; --color-surface: #11161D; --color-surface-raised: #161D26; --color-surface-modal: #1C2430;
+    --color-canvas: #080B0E; --color-dot-grid: rgba(255,255,255,0.06);
+    --color-border-default: #262C36; --color-border-strong: #3D4756; --color-border-subtle: #181E27;
+    --color-text-primary: #F0F3F6; --color-text-secondary: #8B949E; --color-text-muted: #57606A; --color-text-disabled: #3E4651;
+    --color-accent-structure: #388BFD; --color-accent-structure-dim: #1F6FEB;
+    --color-accent-generative: #D29922;
+    --color-danger: #F85149; --color-danger-muted: rgba(248,81,73,0.12);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.45); --shadow-lg: 0 12px 32px rgba(0,0,0,0.6);
+    --ease-out: cubic-bezier(0.16,1,0.3,1);
+    --radius-xs: 2px; --radius-sm: 4px; --radius-md: 6px;
+  }
+  .light {
+    color-scheme: light;
+    --color-app: #F4F6F8; --color-surface: #FFFFFF; --color-surface-raised: #EAEFF4; --color-surface-modal: #FFFFFF;
+    --color-canvas: #EDF1F5; --color-dot-grid: rgba(15,23,42,0.08);
+    --color-border-default: #D0D7DE; --color-border-strong: #8C959F; --color-border-subtle: #E6EBF1;
+    --color-text-primary: #1F2328; --color-text-secondary: #59636E; --color-text-muted: #8C959F; --color-text-disabled: #AFB8C1;
+    --color-accent-structure: #0969DA; --color-accent-structure-dim: #0550AE;
+    --color-accent-generative: #D29922;
+    --color-danger: #CF222E; --color-danger-muted: rgba(207,34,46,0.08);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.06); --shadow-lg: 0 12px 32px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--color-app); color: var(--color-text-primary);
+    font-family: var(--font-sans); font-size: 14px; -webkit-font-smoothing: antialiased;
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* ---------- chrome: mode switch + theme toggle (not part of the product, just this preview) ---------- */
+  .preview-bar {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px; background: var(--color-surface-modal); border-bottom: 1px solid var(--color-border-default);
+    font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .04em;
+  }
+  .preview-bar .tabs { display: flex; gap: 4px; }
+  .preview-bar button.tab {
+    padding: 6px 10px; border: 1px solid var(--color-border-default); background: var(--color-surface);
+    color: var(--color-text-secondary); border-radius: var(--radius-sm);
+  }
+  .preview-bar button.tab[aria-pressed="true"] { color: var(--color-accent-structure); border-color: var(--color-accent-structure); }
+  .preview-bar .theme-toggle {
+    padding: 6px 10px; border: 1px solid var(--color-border-default); background: var(--color-surface);
+    color: var(--color-text-secondary); border-radius: var(--radius-sm);
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ---------- drafting canvas primitive ---------- */
+  .canvas {
+    position: relative; overflow: hidden; background: var(--color-canvas);
+    background-image: radial-gradient(circle, var(--color-dot-grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .ruler-x, .ruler-y { position: absolute; pointer-events: none; z-index: 5; background: color-mix(in srgb, var(--color-canvas) 95%, transparent); }
+  .ruler-x { top: 0; left: 0; right: 0; height: 24px; border-bottom: 1px solid var(--color-border-subtle); }
+  .ruler-y { top: 0; left: 0; bottom: 0; width: 32px; border-right: 1px solid var(--color-border-subtle); }
+  .ruler-x span { position: absolute; top: 0; height: 100%; line-height: 24px; border-left: 1px solid var(--color-border-subtle);
+    padding-left: 4px; font-family: var(--font-mono); font-size: 9px; color: var(--color-text-muted); }
+  .ruler-y span { position: absolute; left: 0; width: 100%; border-top: 1px solid var(--color-border-subtle);
+    padding: 2px 4px 0 0; text-align: right; font-family: var(--font-mono); font-size: 9px; color: var(--color-text-muted); }
+  .cursor-tag {
+    position: absolute; z-index: 30; display: flex; gap: 8px; padding: 3px 7px; white-space: nowrap;
+    background: var(--color-surface-modal); border: 1px solid var(--color-border-strong); border-radius: var(--radius-xs);
+    font-family: var(--font-mono); font-size: 10px; color: var(--color-text-secondary); box-shadow: var(--shadow-md);
+    pointer-events: none; display: none;
+  }
+  .cursor-tag b { color: var(--color-accent-structure); font-weight: 600; margin-right: 2px; }
+
+  /* ---------- frame chrome primitive ---------- */
+  .frame { position: relative; border: 1px solid var(--color-border-default); background: var(--color-surface); transition: border-color .15s; }
+  .frame.accent-structure.active { border-color: var(--color-accent-structure); }
+  .frame.accent-generative.active { border-color: var(--color-accent-generative); }
+  .frame:not(.active):hover { border-color: var(--color-border-strong); }
+  .frame .flabel {
+    position: absolute; left: 10px; top: 0; transform: translateY(-50%); white-space: nowrap;
+    background: var(--color-surface); padding: 0 4px; font-family: var(--font-mono); font-size: 9px;
+    font-weight: 500; text-transform: uppercase; letter-spacing: .04em; opacity: 0; transition: opacity .15s;
+  }
+  .frame.accent-structure .flabel { color: var(--color-accent-structure); }
+  .frame.accent-generative .flabel { color: var(--color-accent-generative); }
+  .frame:hover .flabel, .frame.active .flabel, .frame:focus-within .flabel { opacity: 1; }
+  .frame .corner { position: absolute; width: 10px; height: 10px; opacity: 0; transition: opacity .15s; }
+  .frame:hover .corner, .frame.active .corner, .frame:focus-within .corner { opacity: 1; }
+  .frame.accent-structure .corner { border-color: var(--color-accent-structure); }
+  .frame.accent-generative .corner { border-color: var(--color-accent-generative); }
+  .frame .corner.tl { left: -1px; top: -1px; border-left: 1px solid; border-top: 1px solid; }
+  .frame .corner.tr { right: -1px; top: -1px; border-right: 1px solid; border-top: 1px solid; }
+  .frame .corner.bl { left: -1px; bottom: -1px; border-left: 1px solid; border-bottom: 1px solid; }
+  .frame .corner.br { right: -1px; bottom: -1px; border-right: 1px solid; border-bottom: 1px solid; }
+
+  @keyframes frame-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .frame-in { animation: frame-in 460ms var(--ease-out) both; }
+
+  @keyframes compileSweep { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+  .compile-strip {
+    background: linear-gradient(90deg, transparent 0%, var(--color-accent-structure) 25%, var(--color-accent-generative) 50%, var(--color-accent-structure) 75%, transparent 100%);
+    background-size: 200% 100%; animation: compileSweep 1.1s linear infinite;
+  }
+
+  /* ---------- login view ---------- */
+  #view-login .canvas { min-height: 640px; }
+  .login-header { position: relative; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: 28px 24px 0 44px; }
+  .wordmark { display: flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; }
+  .wordmark .mark { width: 22px; height: 22px; border-radius: var(--radius-xs); background: var(--color-text-primary); color: var(--color-app);
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .wordmark span { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .icon-btn { width: 30px; height: 30px; border-radius: var(--radius-sm); border: 1px solid var(--color-border-default); background: var(--color-surface);
+    display: flex; align-items: center; justify-content: center; color: var(--color-text-secondary); }
+
+  .ghost-wrap { position: absolute; opacity: .3; }
+  .annotation { position: absolute; left: 7%; top: 36%; z-index: 10; max-width: 240px; }
+  .annotation .tick { width: 1px; height: 16px; background: var(--color-border-strong); margin-bottom: 12px; }
+  .annotation p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); }
+  .compile-line { position: absolute; left: 7%; bottom: 36px; z-index: 10; display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-muted); }
+  .compile-line b { color: var(--color-accent-generative); font-weight: 500; }
+
+  .auth-wrap { position: relative; z-index: 10; min-height: 560px; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+  .auth-frame { width: 100%; max-width: 380px; border-radius: var(--radius-sm); padding: 30px; box-shadow: var(--shadow-lg); }
+  .auth-frame h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .auth-frame p.sub { margin: 0 0 22px; font-size: 13px; color: var(--color-text-muted); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 11px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 5px; }
+  .field input { width: 100%; height: 38px; padding: 0 11px; border-radius: var(--radius-sm); border: 1px solid var(--color-border-default);
+    background: var(--color-surface-raised); color: var(--color-text-primary); font: inherit; }
+  .field input:focus { outline: none; border-color: var(--color-accent-structure); box-shadow: 0 0 0 1px var(--color-accent-structure); }
+  .btn-primary { width: 100%; height: 38px; border-radius: var(--radius-sm); border: none; background: var(--color-accent-structure);
+    color: #fff; font-weight: 600; font-size: 13px; margin-top: 6px; transition: background .12s; }
+  .btn-primary:hover { background: var(--color-accent-structure-dim); }
+  .auth-frame .foot { margin-top: 16px; font-size: 12px; color: var(--color-text-muted); text-align: center; }
+  .auth-frame .foot a { color: var(--color-accent-structure); text-decoration: none; }
+
+  @media (max-width: 900px) {
+    .ghost-wrap, .annotation, .compile-line, .ruler-x, .ruler-y { display: none; }
+    .auth-wrap { justify-content: center; }
+  }
+
+  /* ---------- dashboard view ---------- */
+  #view-dash header.topbar { position: sticky; top: 38px; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+    height: 52px; padding: 0 22px; background: color-mix(in srgb, var(--color-surface) 95%, transparent); border-bottom: 1px solid var(--color-border-default);
+    backdrop-filter: blur(6px); }
+  #view-dash .topbar .left { display: flex; align-items: center; gap: 8px; }
+  #view-dash .topbar .right { display: flex; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 10px; color: var(--color-text-muted); }
+  .avatar { width: 26px; height: 26px; border-radius: 999px; background: var(--color-accent-structure); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+
+  .ruler-row { position: sticky; top: 90px; z-index: 15; display: flex; align-items: center; gap: 4px; overflow-x: auto;
+    padding: 10px 22px; background: var(--color-app); border-bottom: 1px solid var(--color-border-subtle); }
+  .rtick { flex-shrink: 0; padding: 5px 8px; border-bottom: 2px solid transparent; border-radius: var(--radius-xs);
+    font-family: var(--font-mono); font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .03em;
+    color: var(--color-text-muted); background: transparent; border-left: none; border-right: none; border-top: none; }
+  .rtick:hover { color: var(--color-text-secondary); }
+  .rtick[aria-pressed="true"] { color: var(--color-accent-structure); border-bottom-color: var(--color-accent-structure); }
+  .rtick .count { color: var(--color-text-disabled); }
+  .new-btn { margin-left: auto; flex-shrink: 0; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px;
+    border-radius: var(--radius-sm); border: 1px solid transparent; background: var(--color-accent-structure); color: #fff;
+    font-size: 11px; font-weight: 600; }
+  .new-btn:hover { background: var(--color-accent-structure-dim); }
+
+  main.dash-main { max-width: 880px; margin: 0 auto; padding: 34px 22px 80px; }
+  .eyebrow { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-muted); margin: 0 0 10px; }
+
+  .primary-tile button.hit { all: unset; box-sizing: border-box; display: flex; gap: 20px; width: 100%; padding: 20px; cursor: pointer; border-radius: var(--radius-sm); }
+  .primary-tile button.hit:focus-visible { outline: 2px solid var(--color-accent-structure); outline-offset: 2px; }
+  .primary-inverted { border-radius: var(--radius-sm); overflow: hidden; background: var(--color-text-primary); color: var(--color-app); }
+  .primary-inverted .desc { opacity: .7; }
+  .primary-inverted .updated { opacity: .6; color: inherit; }
+  .primary-inverted .cta { opacity: 1; color: inherit; }
+  .thumb-lg { width: 220px; height: 120px; flex-shrink: 0; border-radius: var(--radius-xs); border: 1px solid var(--color-border-subtle); background: var(--color-canvas); overflow: hidden; }
+  .primary-body { flex: 1; display: flex; flex-direction: column; justify-content: space-between; text-align: left; }
+  .primary-body h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .primary-body p.desc { margin: 6px 0 0; font-size: 13px; color: var(--color-text-muted); }
+  .primary-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+  .primary-foot .updated { font-family: var(--font-mono); font-size: 10px; color: var(--color-text-disabled); }
+  .primary-foot .cta { font-size: 12px; font-weight: 500; color: var(--color-accent-structure); display: flex; align-items: center; gap: 5px; }
+
+  @media (max-width: 640px) { .primary-tile button.hit { flex-direction: column; } .thumb-lg { width: 100%; } }
+
+  .row-list { border-top: 1px solid var(--color-border-subtle); }
+  .row { position: relative; display: flex; align-items: center; gap: 14px; padding: 11px 4px; border-bottom: 1px solid var(--color-border-subtle); }
+  .row:hover { background: color-mix(in srgb, var(--color-surface-raised) 60%, transparent); }
+  .row .hit { position: absolute; inset: 0; all: unset; cursor: pointer; }
+  .row .hit:focus-visible { outline: 2px solid var(--color-accent-structure); outline-offset: -2px; border-radius: var(--radius-xs); }
+  .thumb-sm { position: relative; z-index: 1; pointer-events: none; width: 64px; height: 40px; flex-shrink: 0; border-radius: var(--radius-xs);
+    border: 1px solid var(--color-border-subtle); background: var(--color-canvas); overflow: hidden; }
+  .row-body { position: relative; z-index: 1; pointer-events: none; min-width: 0; flex: 1; }
+  .row-body h3 { margin: 0; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row:hover .row-body h3 { color: var(--color-accent-structure); }
+  .row-body p { margin: 1px 0 0; font-size: 11px; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-tag, .row-date { position: relative; z-index: 1; pointer-events: none; flex-shrink: 0; font-family: var(--font-mono); font-size: 10px; color: var(--color-text-disabled); }
+  .row-tag { text-transform: uppercase; }
+  @media (max-width: 640px) { .row-tag, .row-date { display: none; } }
+  .row-del { position: relative; z-index: 2; flex-shrink: 0; width: 26px; height: 26px; border-radius: var(--radius-xs); border: none; background: transparent;
+    color: var(--color-text-muted); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s, background .12s, color .12s; }
+  .row:hover .row-del, .row-del:focus-visible { opacity: 1; }
+  .row-del:hover { background: var(--color-danger-muted); color: var(--color-danger); }
+
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 380px;
+    border: 1px dashed var(--color-border-strong); border-radius: var(--radius-sm); padding: 40px; text-align: center; }
+  .ghost-empty { position: relative; width: 160px; height: 100px; }
+  .ghost-empty::before { content: ''; position: absolute; inset: 0; border: 1px dashed color-mix(in srgb, var(--color-accent-structure) 60%, transparent);
+    border-radius: var(--radius-xs); animation: pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
+  .empty-state h3 { margin: 0; font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--color-text-secondary); }
+  .empty-state p { margin: 6px 0 0; font-size: 13px; color: var(--color-text-muted); max-width: 260px; }
+
+  /* confirm dialog */
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 90; display: none; align-items: center; justify-content: center; }
+  .backdrop.open { display: flex; }
+  .dialog { width: 320px; background: var(--color-surface-modal); border: 1px solid var(--color-border-default); border-radius: var(--radius-md);
+    padding: 20px; box-shadow: var(--shadow-lg); }
+  .dialog h4 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+  .dialog p { margin: 0 0 18px; font-size: 12.5px; color: var(--color-text-muted); line-height: 1.5; }
+  .dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .dialog button { height: 32px; padding: 0 14px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 500; border: 1px solid var(--color-border-default); background: var(--color-surface); }
+  .dialog button.danger { background: var(--color-danger); border-color: transparent; color: #fff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body class="dark">
+
+<div class="preview-bar">
+  <div class="tabs">
+    <button class="tab" id="tab-login" aria-pressed="true">Sign in</button>
+    <button class="tab" id="tab-dash" aria-pressed="false">Dashboard</button>
+  </div>
+  <button class="theme-toggle" id="theme-toggle">Light mode</button>
+</div>
+
+<!-- ============= LOGIN VIEW ============= -->
+<div class="view active" id="view-login">
+  <div class="canvas" id="login-canvas">
+    <div class="ruler-x" id="ruler-x"></div>
+    <div class="ruler-y" id="ruler-y"></div>
+
+    <div class="login-header">
+      <a class="wordmark" href="#">
+        <span class="mark">▦</span>
+        <span>DrawLayout</span>
+      </a>
+      <div class="icon-btn">◐</div>
+    </div>
+
+    <div id="ghosts"></div>
+
+    <div class="annotation">
+      <div class="tick"></div>
+      <p>Draw layouts with mechanical precision. Every frame compiles straight to production code — no translation step, no drift between spec and output.</p>
+    </div>
+
+    <div class="compile-line">
+      <span>Compiles to</span>
+      <b id="compile-target" class="tabular">REACT+TAILWIND</b>
+    </div>
+
+    <div class="auth-wrap">
+      <div class="frame accent-structure active frame-in auth-frame" style="animation-delay:420ms">
+        <span class="flabel">Auth · session/new</span>
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+        <h1>Welcome back</h1>
+        <p class="sub">Sign in to your account</p>
+        <div class="field"><label>Email address</label><input type="email" placeholder="you@company.com" /></div>
+        <div class="field"><label>Password</label><input type="password" placeholder="••••••••••" /></div>
+        <button class="btn-primary">Continue</button>
+        <p class="foot">No account? <a href="#">Sign up</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============= DASHBOARD VIEW ============= -->
+<div class="view" id="view-dash">
+  <header class="topbar">
+    <div class="left">
+      <span class="mark" style="width:22px;height:22px;border-radius:2px;background:var(--color-text-primary);color:var(--color-surface);display:flex;align-items:center;justify-content:center;font-size:12px;">▦</span>
+      <span style="font-family:var(--font-mono);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;">DrawLayout Studio</span>
+    </div>
+    <div class="right">
+      <span id="record-count" class="tabular">6 RECORDS</span>
+      <div class="avatar">DL</div>
+    </div>
+  </header>
+
+  <div class="ruler-row" id="ruler-row"></div>
+
+  <main class="dash-main" id="dash-main"></main>
+</div>
+
+<div class="backdrop" id="backdrop">
+  <div class="dialog">
+    <h4>Delete layout?</h4>
+    <p>This will permanently delete the layout specification and its compiled code. This action cannot be undone.</p>
+    <div class="actions">
+      <button id="cancel-del">Cancel</button>
+      <button class="danger" id="confirm-del">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- deterministic thumbnail (mirrors LayoutThumbnail.tsx) ----------
+function hashStr(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0; return h >>> 0; }
+function mulberry32(seed) { let t = seed; return function () { t = (t + 0x6D2B79F5) | 0; let x = Math.imul(t ^ (t >>> 15), 1 | t); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
+function thumbnailSVG(seed, big) {
+  const rand = mulberry32(hashStr(seed));
+  const hasHeader = rand() > 0.35, twoCol = rand() > 0.55, blockCount = 2 + Math.floor(rand() * 3), hi = Math.floor(rand() * blockCount);
+  const vw = 160, vh = big ? 100 : 68, pad = 6, headerH = hasHeader ? 7 : 0, gap = 4;
+  const bodyTop = pad + (hasHeader ? headerH + gap : 0), bodyH = vh - pad * 2 - (hasHeader ? headerH + gap : 0), rowH = (bodyH - gap * (blockCount - 1)) / blockCount;
+  let rects = '';
+  if (hasHeader) rects += `<rect x="${pad}" y="${pad}" width="${vw - pad*2}" height="${headerH}" rx="1" fill="var(--color-border-strong)" opacity="0.55"/>`;
+  for (let i = 0; i < blockCount; i++) {
+    const y = bodyTop + i * (rowH + gap), isHi = i === hi, half = twoCol && i % 2 === 1;
+    const w = half ? (vw - pad*2 - gap) / 2 : vw - pad*2, x = half ? pad + w + gap : pad;
+    rects += `<rect x="${x}" y="${y}" width="${w}" height="${rowH}" rx="1" fill="${isHi ? 'var(--color-accent-structure)' : 'var(--color-border-default)'}" opacity="${isHi ? 0.6 : 1}"/>`;
+  }
+  return `<svg viewBox="0 0 ${vw} ${vh}" style="display:block;width:100%;height:100%">${rects}</svg>`;
+}
+
+// ---------- ruler ticks + cursor readout (mirrors DraftingCanvas.tsx) ----------
+(function setupCanvas() {
+  const canvas = document.getElementById('login-canvas');
+  const rx = document.getElementById('ruler-x'), ry = document.getElementById('ruler-y');
+  const tag = document.createElement('div'); tag.className = 'cursor-tag'; canvas.appendChild(tag);
+  const fine = window.matchMedia('(pointer: fine)').matches;
+
+  function buildTicks() {
+    const w = canvas.clientWidth, h = canvas.clientHeight, interval = 100;
+    rx.innerHTML = ''; ry.innerHTML = '';
+    for (let x = 32 + interval; x < w; x += interval) { const s = document.createElement('span'); s.style.left = x + 'px'; s.textContent = x - 32; rx.appendChild(s); }
+    for (let y = 24 + interval; y < h; y += interval) { const s = document.createElement('span'); s.style.top = y + 'px'; s.textContent = y - 24; ry.appendChild(s); }
+  }
+  buildTicks();
+  window.addEventListener('resize', buildTicks);
+
+  if (fine) {
+    canvas.addEventListener('mousemove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      const x = Math.round(e.clientX - r.left), y = Math.round(e.clientY - r.top);
+      tag.style.display = 'flex'; tag.style.left = (x + 16) + 'px'; tag.style.top = (y + 16) + 'px';
+      tag.innerHTML = `<span><b>X</b>${x}</span><span><b>Y</b>${y}</span>`;
+    });
+    canvas.addEventListener('mouseleave', () => { tag.style.display = 'none'; });
+  }
+})();
+
+// ---------- ghost frames ----------
+(function setupGhosts() {
+  const ghosts = [
+    { label: 'Nav · 1024×64', top: '14%', left: '7%', width: 216, height: 44, delay: 0 },
+    { label: 'Card/grid · 320×420', top: '56%', left: '5%', width: 168, height: 132, delay: 140 },
+    { label: 'Hero · 960×420', top: '11%', left: '58%', width: 236, height: 94, delay: 280 },
+  ];
+  const host = document.getElementById('ghosts');
+  ghosts.forEach(g => {
+    const wrap = document.createElement('div');
+    wrap.className = 'ghost-wrap';
+    wrap.style.top = g.top; wrap.style.left = g.left; wrap.style.width = g.width + 'px'; wrap.style.height = g.height + 'px';
+    wrap.innerHTML = `<div class="frame accent-structure active frame-in" style="height:100%;border-style:dashed;background:transparent;animation-delay:${g.delay}ms">
+      <span class="flabel">${g.label}</span>
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    </div>`;
+    host.appendChild(wrap);
+  });
+})();
+
+// ---------- compile-target cycling ----------
+(function cycleTargets() {
+  const targets = ['REACT+TAILWIND', 'REACT+CSS', 'VUE 3 SFC', 'FLUTTER', 'HTML/CSS'];
+  let i = 0;
+  const el = document.getElementById('compile-target');
+  setInterval(() => {
+    i = (i + 1) % targets.length;
+    el.textContent = targets[i];
+    el.style.animation = 'none'; void el.offsetWidth; el.style.animation = 'frame-in 320ms var(--ease-out) both';
+  }, 2200);
+})();
+
+// ---------- view + theme switching ----------
+document.getElementById('tab-login').addEventListener('click', () => switchView('login'));
+document.getElementById('tab-dash').addEventListener('click', () => switchView('dash'));
+function switchView(v) {
+  document.getElementById('view-login').classList.toggle('active', v === 'login');
+  document.getElementById('view-dash').classList.toggle('active', v === 'dash');
+  document.getElementById('tab-login').setAttribute('aria-pressed', v === 'login');
+  document.getElementById('tab-dash').setAttribute('aria-pressed', v === 'dash');
+}
+document.getElementById('theme-toggle').addEventListener('click', (e) => {
+  const html = document.documentElement;
+  const isDark = html.classList.contains('dark');
+  html.classList.toggle('dark', !isDark); html.classList.toggle('light', isDark);
+  e.target.textContent = isDark ? 'Dark mode' : 'Light mode';
+});
+
+// ---------- dashboard state + render ----------
+const FRAMEWORKS = [
+  ['react-tailwind', 'REACT+TAILWIND'],
+  ['react-css-modules', 'REACT+CSS'],
+  ['vue-sfc', 'VUE 3 SFC'],
+  ['flutter', 'FLUTTER'],
+  ['html-css', 'HTML/CSS'],
+];
+const fLabel = (k) => (FRAMEWORKS.find(f => f[0] === k) || [, k])[1];
+
+let items = [
+  { id: 'ld-1', title: 'Marketing site — hero rebuild', desc: 'Landing page hero + pricing section', fw: 'react-tailwind', updated: Date.now() - 1000 * 60 * 40 },
+  { id: 'ld-2', title: 'Admin console shell', desc: 'Nav rail, top bar, content slot', fw: 'vue-sfc', updated: Date.now() - 1000 * 60 * 60 * 6 },
+  { id: 'ld-3', title: 'Onboarding flow v2', desc: '', fw: 'react-tailwind', updated: Date.now() - 1000 * 60 * 60 * 27 },
+  { id: 'ld-4', title: 'Pricing table module', desc: 'Three-tier comparison', fw: 'html-css', updated: Date.now() - 1000 * 60 * 60 * 52 },
+  { id: 'ld-5', title: 'Settings panel', desc: 'Tabbed preferences layout', fw: 'flutter', updated: Date.now() - 1000 * 60 * 60 * 96 },
+  { id: 'ld-6', title: 'Docs sidebar nav', desc: 'Collapsible tree navigation', fw: 'react-css-modules', updated: Date.now() - 1000 * 60 * 60 * 140 },
+];
+let filter = 'all';
+let creating = false;
+let pendingDelete = null;
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+function renderRuler() {
+  const host = document.getElementById('ruler-row');
+  host.innerHTML = '';
+  const groups = [['all', 'ALL']].concat(FRAMEWORKS);
+  groups.forEach(([key, label]) => {
+    const count = key === 'all' ? items.length : items.filter(i => i.fw === key).length;
+    if (key !== 'all' && count === 0) return;
+    const btn = document.createElement('button');
+    btn.className = 'rtick'; btn.setAttribute('aria-pressed', filter === key);
+    btn.innerHTML = `${label} <span class="count">· ${count}</span>`;
+    btn.addEventListener('click', () => { filter = key; renderRuler(); renderMain(); });
+    host.appendChild(btn);
+  });
+  const newBtn = document.createElement('button');
+  newBtn.className = 'new-btn'; newBtn.innerHTML = '+ New';
+  newBtn.addEventListener('click', createLayout);
+  host.appendChild(newBtn);
+}
+
+function createLayout() {
+  if (creating) return;
+  creating = true;
+  renderMain();
+  setTimeout(() => {
+    const id = 'ld-' + Math.random().toString(36).slice(2, 8);
+    items.unshift({ id, title: 'Untitled layout', desc: '', fw: 'react-tailwind', updated: Date.now() });
+    creating = false;
+    renderRuler(); renderMain();
+    document.getElementById('record-count').textContent = items.length + ' RECORD' + (items.length === 1 ? '' : 'S');
+  }, 900);
+}
+
+function askDelete(id) { pendingDelete = id; document.getElementById('backdrop').classList.add('open'); }
+document.getElementById('cancel-del').addEventListener('click', () => { pendingDelete = null; document.getElementById('backdrop').classList.remove('open'); });
+document.getElementById('confirm-del').addEventListener('click', () => {
+  items = items.filter(i => i.id !== pendingDelete);
+  pendingDelete = null;
+  document.getElementById('backdrop').classList.remove('open');
+  document.getElementById('record-count').textContent = items.length + ' RECORD' + (items.length === 1 ? '' : 'S');
+  renderRuler(); renderMain();
+});
+
+function renderMain() {
+  const main = document.getElementById('dash-main');
+  if (items.length === 0) {
+    main.innerHTML = `<div class="empty-state"><div class="ghost-empty"></div>
+      <div><h3>No layouts on this canvas</h3><p>Draw your first frame to start synthesizing components.</p></div>
+      <button class="new-btn" style="margin:0" id="empty-create">Draw first frame</button></div>`;
+    document.getElementById('empty-create').addEventListener('click', createLayout);
+    return;
+  }
+  const visible = filter === 'all' ? items : items.filter(i => i.fw === filter);
+  if (visible.length === 0) {
+    main.innerHTML = `<div style="min-height:240px;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:12px;color:var(--color-text-muted)">No layouts on this target yet.</div>`;
+    return;
+  }
+  const sorted = [...visible].sort((a, b) => b.updated - a.updated);
+  const primary = sorted[0], rest = sorted.slice(1);
+
+  let html = `<p class="eyebrow">Continue</p>
+    <div class="primary-inverted primary-tile">
+      <button class="hit" data-open="${primary.id}">
+        <div class="thumb-lg">${thumbnailSVG(primary.id, true)}</div>
+        <div class="primary-body">
+          <div><h2>${primary.title}</h2><p class="desc">${primary.desc || '<i style=\"opacity:.5\">No description</i>'}</p></div>
+          <div class="primary-foot"><span class="updated tabular">${fLabel(primary.fw)} · UPDATED ${fmtDate(primary.updated)}</span><span class="cta">Continue editing →</span></div>
+        </div>
+      </button>
+    </div>`;
+
+  if (rest.length > 0 || creating) {
+    html += `<p class="eyebrow" style="margin-top:34px">All layouts <span style="color:var(--color-text-disabled)">· ${rest.length}</span></p><div class="row-list">`;
+    if (creating) {
+      html += `<div class="row" style="opacity:.8"><div class="thumb-sm compile-strip"></div>
+        <div class="row-body"><div style="height:14px;width:150px;background:var(--color-surface-raised);border-radius:4px"></div>
+        <div style="height:10px;width:90px;margin-top:6px;background:var(--color-surface-raised);border-radius:4px"></div></div>
+        <span class="row-tag">Compiling…</span></div>`;
+    }
+    rest.forEach(item => {
+      html += `<div class="row">
+        <button class="hit" aria-label="Open ${item.title}" data-open="${item.id}"></button>
+        <div class="thumb-sm">${thumbnailSVG(item.id, false)}</div>
+        <div class="row-body"><h3>${item.title}</h3>${item.desc ? `<p>${item.desc}</p>` : ''}</div>
+        <span class="row-tag">${fLabel(item.fw)}</span>
+        <span class="row-date tabular">${fmtDate(item.updated)}</span>
+        <button class="row-del" data-del="${item.id}" title="Delete">✕</button>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  main.innerHTML = html;
+  main.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    alert('Would open /studio/' + el.getAttribute('data-open') + ' — not wired in this preview.');
+  }));
+  main.querySelectorAll('[data-del]').forEach(el => el.addEventListener('click', (e) => {
+    e.stopPropagation(); askDelete(el.getAttribute('data-del'));
+  }));
+}
+
+document.getElementById('record-count').textContent = items.length + ' RECORDS';
+renderRuler();
+renderMain();
+</script>
+</body>
+</html>

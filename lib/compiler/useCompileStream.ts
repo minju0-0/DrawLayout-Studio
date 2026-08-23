@@ -11,15 +11,16 @@ export interface UseCompileStreamState {
   warnings: string[];
   streamedText: string;
   result: SSEEventMap['done'] | null;
+  previousResult: SSEEventMap['done'] | null;
   errorMessage: string | null;
 }
-
 const INITIAL_STATE: UseCompileStreamState = {
   isCompiling: false,
   statusMessage: null,
   warnings: [],
   streamedText: '',
   result: null,
+  previousResult: null,
   errorMessage: null,
 };
 
@@ -37,8 +38,11 @@ export function useCompileStream(): UseCompileStreamReturn {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
-
-      setState({ ...INITIAL_STATE, isCompiling: true });
+      setState((prev) => ({
+        ...INITIAL_STATE,
+        previousResult: prev.result ?? prev.previousResult,
+        isCompiling: true,
+      }));
 
       try {
         await compileLayout(

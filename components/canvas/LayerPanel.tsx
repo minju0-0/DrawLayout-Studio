@@ -1,13 +1,76 @@
 'use client';
+
 import { useCallback, useState } from 'react';
-import { ChevronDown, ChevronRight, Layers } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  Layers,
+  Frame,
+  FolderPlus,
+  Group as GroupIcon,
+  Component,
+  Type,
+  Image as ImageIcon,
+  MousePointerClick,
+  TextCursorInput,
+  PenLine,
+  Square,
+  Circle,
+  Minus,
+  Eye,
+  EyeOff,
+  Lock,
+  Unlock,
+  LayoutPanelTop,
+  Columns3,
+  Rows3,
+  Grid3x3,
+} from 'lucide-react';
 import { useCanvasStore } from '@/store/useCanvasStore';
-import { getNodeTypeColor } from '@/lib/design/tokens';
 import { LEAF_NODE_TYPES } from '@/types/ast';
 import type { ASTNodeType, LayoutASTNode } from '@/types/ast';
 import { cn } from '@/lib/utils';
 
 const LEAF_TYPES = new Set<ASTNodeType>(LEAF_NODE_TYPES);
+
+function getLayerIcon(type: ASTNodeType): React.ComponentType<{ size?: number; className?: string }> {
+  switch (type) {
+    case 'frame':
+      return Frame;
+    case 'container':
+      return Square;
+    case 'card':
+      return LayoutPanelTop;
+    case 'flex':
+      return Columns3;
+    case 'grid':
+      return Grid3x3;
+    case 'section':
+      return FolderPlus;
+    case 'group':
+      return GroupIcon;
+    case 'component-instance':
+      return Component;
+    case 'text':
+      return Type;
+    case 'image':
+      return ImageIcon;
+    case 'button':
+      return MousePointerClick;
+    case 'input':
+      return TextCursorInput;
+    case 'freehand':
+      return PenLine;
+    case 'rectangle':
+      return Square;
+    case 'ellipse':
+      return Circle;
+    case 'line':
+      return Minus;
+    default:
+      return Frame;
+  }
+}
 
 interface DropTarget {
   parentId: string;
@@ -24,17 +87,28 @@ interface LayerRowProps {
 
 function LayerRow({ node, parentId, index, depth, isRoot }: LayerRowProps): React.JSX.Element {
   const [collapsed, setCollapsed] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [nameDraft, setNameDraft] = useState(node.name);
+
   const selectedNodeId = useCanvasStore((state) => state.selectedNodeId);
   const selectedNodeIds = useCanvasStore((state) => state.selectedNodeIds);
   const selectNode = useCanvasStore((state) => state.selectNode);
   const toggleNodeSelection = useCanvasStore((state) => state.toggleNodeSelection);
   const moveNode = useCanvasStore((state) => state.moveNode);
+  const toggleLock = useCanvasStore((state) => state.toggleLock);
+  const toggleVisibility = useCanvasStore((state) => state.toggleVisibility);
+  const updateNodeName = useCanvasStore((state) => state.updateNodeName);
+
   const [dropEdge, setDropEdge] = useState<'above' | 'below' | 'inside' | null>(null);
 
   const hasChildren = Boolean(node.children && node.children.length > 0);
   const isSelected = selectedNodeIds.has(node.id);
   const isPrimary = selectedNodeId === node.id;
   const canAcceptChildren = !LEAF_TYPES.has(node.type);
+  const isLocked = node.locked === true;
+  const isHidden = node.hidden === true;
+
+  const Icon = getLayerIcon(node.type);
 
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
@@ -47,16 +121,32 @@ function LayerRow({ node, parentId, index, depth, isRoot }: LayerRowProps): Reac
     [node.id, selectNode, toggleNodeSelection]
   );
 
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!isRoot) {
+      setNameDraft(node.name);
+      setIsRenaming(true);
+    }
+  };
+
+  const commitRename = () => {
+    const trimmed = nameDraft.trim();
+    if (trimmed && trimmed !== node.name) {
+      updateNodeName(node.id, trimmed);
+    }
+    setIsRenaming(false);
+  };
+
   const handleDragStart = useCallback(
     (e: React.DragEvent) => {
-      if (isRoot) {
+      if (isRoot || isLocked) {
         e.preventDefault();
         return;
       }
       e.dataTransfer.setData('text/draw-layout-node-id', node.id);
       e.dataTransfer.effectAllowed = 'move';
     },
-    [isRoot, node.id]
+    [isLocked, isRoot, node.id]
   );
 
   const resolveDropTarget = useCallback(
@@ -70,7 +160,6 @@ function LayerRow({ node, parentId, index, depth, isRoot }: LayerRowProps): Reac
         };
       }
       if (!parentId) {
-        // Root row with no siblings to reorder against — only "inside" is valid.
         return { target: { parentId: node.id, index: node.children?.length ?? 0 }, edge: 'inside' };
       }
       if (relativeY <= 0.5) {
@@ -99,9 +188,6 @@ function LayerRow({ node, parentId, index, depth, isRoot }: LayerRowProps): Reac
       const draggedId = e.dataTransfer.getData('text/draw-layout-node-id');
       if (!draggedId || draggedId === node.id) return;
       const { target } = resolveDropTarget(e);
-      // moveNode (store/useCanvasStore.ts) handles both cross-parent moves
-      // and same-parent reordering — it accounts for the index shift caused
-      // by removing the node before re-inserting it.
       moveNode(draggedId, target.parentId, target.index);
     },
     [moveNode, node.id, resolveDropTarget]
@@ -112,24 +198,28 @@ function LayerRow({ node, parentId, index, depth, isRoot }: LayerRowProps): Reac
       <div
         role="treeitem"
         aria-selected={isSelected}
-        draggable={!isRoot}
+        draggable={!isRoot && !isLocked}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         onClick={handleClick}
-        style={{ paddingLeft: 8 + depth * 14 }}
+        onDoubleClick={handleDoubleClick}
+        style={{ paddingLeft: 6 + depth * 12 }}
         className={cn(
-          'group flex cursor-pointer items-center gap-1.5 rounded-md py-1 pr-2 text-xs transition-colors',
+          'group flex cursor-pointer items-center gap-1.5 rounded py-1 pr-1.5 text-xs transition-colors',
           isSelected
-            ? 'bg-accent-primary-muted text-text-primary'
-            : 'text-text-secondary hover:bg-white/5 hover:text-text-primary',
-          isPrimary && 'ring-1 ring-inset ring-accent-primary',
-          dropEdge === 'above' && 'border-t-2 border-accent-primary',
-          dropEdge === 'below' && 'border-b-2 border-accent-primary',
-          dropEdge === 'inside' && 'outline outline-1 outline-accent-primary'
+            ? 'bg-accent-structure-muted text-text-primary font-medium'
+            : 'text-text-secondary hover:bg-surface-raised hover:text-text-primary',
+          isPrimary && 'ring-1 ring-inset ring-accent-structure',
+          isLocked && 'opacity-60',
+          isHidden && 'opacity-40 line-through',
+          dropEdge === 'above' && 'border-t-2 border-accent-structure',
+          dropEdge === 'below' && 'border-b-2 border-accent-structure',
+          dropEdge === 'inside' && 'outline outline-1 outline-accent-structure'
         )}
       >
+        {/* Expand / Collapse Chevron */}
         {hasChildren ? (
           <button
             type="button"
@@ -137,24 +227,77 @@ function LayerRow({ node, parentId, index, depth, isRoot }: LayerRowProps): Reac
               e.stopPropagation();
               setCollapsed((c) => !c);
             }}
-            className="shrink-0 text-text-disabled hover:text-text-secondary"
+            className="shrink-0 text-text-muted hover:text-text-primary"
             aria-label={collapsed ? 'Expand' : 'Collapse'}
           >
-            {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+            {collapsed ? <ChevronRight size={11} /> : <ChevronDown size={11} />}
           </button>
         ) : (
-          <span className="w-3 shrink-0" />
+          <span className="w-2.5 shrink-0" />
         )}
-        <span
-          className="h-2 w-2 shrink-0 rounded-sm"
-          style={{ backgroundColor: getNodeTypeColor(node.type) }}
-          aria-hidden
-        />
-        <span className="truncate">{node.name}</span>
-        <span className="ml-auto shrink-0 text-[10px] uppercase tracking-wide text-text-disabled">
+
+        {/* Type Icon */}
+        <Icon size={12} className={cn('shrink-0', isSelected ? 'text-accent-structure' : 'text-text-muted')} />
+
+        {/* Label or Inline Input */}
+        {isRenaming ? (
+          <input
+            autoFocus
+            value={nameDraft}
+            onChange={(e) => setNameDraft(e.target.value)}
+            onBlur={commitRename}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitRename();
+              if (e.key === 'Escape') setIsRenaming(false);
+            }}
+            className="h-5 min-w-0 flex-1 rounded bg-surface-raised px-1 font-mono text-xs text-text-primary outline-none ring-1 ring-accent-structure"
+          />
+        ) : (
+          <span className="min-w-0 flex-1 truncate font-mono text-[11px]">{node.name}</span>
+        )}
+
+        {/* Specimen Taxonomy Badge */}
+        <span className="font-mono text-[9px] uppercase tracking-wider text-text-disabled group-hover:text-text-muted shrink-0">
           {node.type}
         </span>
+
+        {/* Hover / Status Actions (Visibility & Lock) */}
+        {!isRoot && (
+          <div className="ml-1 flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 shrink-0">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleVisibility(node.id);
+              }}
+              className={cn(
+                'rounded p-0.5 text-text-muted hover:text-text-primary',
+                isHidden && 'opacity-100 text-accent-generative'
+              )}
+              aria-label={isHidden ? 'Show layer' : 'Hide layer'}
+            >
+              {isHidden ? <EyeOff size={11} /> : <Eye size={11} />}
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleLock(node.id);
+              }}
+              className={cn(
+                'rounded p-0.5 text-text-muted hover:text-text-primary',
+                isLocked && 'opacity-100 text-accent-generative'
+              )}
+              aria-label={isLocked ? 'Unlock layer' : 'Lock layer'}
+            >
+              {isLocked ? <Lock size={11} /> : <Unlock size={11} />}
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Children Subtree */}
       {hasChildren && !collapsed && (
         <div role="group">
           {node.children!.map((child, childIndex) => (
@@ -179,14 +322,35 @@ export interface LayerPanelProps {
 
 export function LayerPanel({ className }: LayerPanelProps): React.JSX.Element {
   const root = useCanvasStore((state) => state.document.root);
+
   return (
-    <div className={cn('flex flex-col', className)}>
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-border-default px-2 py-1.5 text-[11px] font-medium uppercase tracking-wide text-text-muted">
-        <Layers size={12} />
-        Layers
+    <div className={cn('flex flex-col h-full bg-surface', className)}>
+      <div className="flex shrink-0 items-center justify-between border-b border-border-default px-3 py-2 text-xs font-medium text-text-muted">
+        <div className="flex items-center gap-1.5">
+          <Layers size={13} className="text-accent-structure" />
+          <span className="font-semibold text-text-primary">Layers</span>
+        </div>
+        <span className="text-[11px] text-text-muted tabular-nums">
+          {root.children?.length ?? 0} items
+        </span>
       </div>
       <div role="tree" className="flex-1 overflow-y-auto p-1">
-        <LayerRow node={root} parentId={null} index={0} depth={0} isRoot />
+        {root.children && root.children.length > 0 ? (
+          root.children.map((frameOrNode, idx) => (
+            <LayerRow
+              key={frameOrNode.id}
+              node={frameOrNode}
+              parentId={root.id}
+              index={idx}
+              depth={0}
+              isRoot={false}
+            />
+          ))
+        ) : (
+          <div className="p-4 text-center font-mono text-[11px] text-text-muted">
+            No frames or layers yet. Insert a frame to begin.
+          </div>
+        )}
       </div>
     </div>
   );

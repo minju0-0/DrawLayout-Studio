@@ -5,24 +5,50 @@ import * as schema from './schema';
 declare global {
   // eslint-disable-next-line no-var
   var __drizzleSqlClient: ReturnType<typeof postgres> | undefined;
+  // eslint-disable-next-line no-var
+  var __drizzleConnectionString: string | undefined;
 }
 
-function createSqlClient(): ReturnType<typeof postgres> {
+function getSqlClient(): ReturnType<typeof postgres> {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error(
       'DATABASE_URL is not set. Copy .env.local.example to .env.local and configure your Postgres connection string.'
     );
   }
-  return postgres(connectionString, { max: 1 });
+
+  if (globalThis.__drizzleSqlClient && globalThis.__drizzleConnectionString === connectionString) {
+    return globalThis.__drizzleSqlClient;
+  }
+
+  // Close previous client if connection string changed
+  if (globalThis.__drizzleSqlClient && globalThis.__drizzleConnectionString !== connectionString) {
+    try {
+      void globalThis.__drizzleSqlClient.end();
+    } catch {}
+  }
+
+  const max = process.env.DB_MAX_CONNECTIONS
+    ? parseInt(process.env.DB_MAX_CONNECTIONS, 10)
+    : process.env.NODE_ENV === 'production'
+      ? 10
+      : 5;
+
+  const client = postgres(connectionString, {
+    max,
+    idle_timeout: 20,
+    connect_timeout: 10,
+    max_lifetime: 60 * 30,
+  });
+
+  if (process.env.NODE_ENV !== 'production') {
+    globalThis.__drizzleSqlClient = client;
+    globalThis.__drizzleConnectionString = connectionString;
+  }
+
+  return client;
 }
 
-// Reuse the connection across Next.js dev hot-reloads instead of opening a new pool per reload.
-const sqlClient = globalThis.__drizzleSqlClient ?? createSqlClient();
-if (process.env.NODE_ENV !== 'production') {
-  globalThis.__drizzleSqlClient = sqlClient;
-}
-
-export const db = drizzle(sqlClient, { schema });
+export const db = drizzle(getSqlClient(), { schema });
 export { layouts } from './schema';
 export type { LayoutRow, NewLayoutRow } from './schema';

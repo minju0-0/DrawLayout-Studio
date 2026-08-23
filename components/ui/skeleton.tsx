@@ -11,10 +11,10 @@ export function Skeleton({
 export function CanvasSkeleton(): React.JSX.Element {
   return (
     <div className="flex h-full w-full flex-col gap-3 bg-canvas p-6">
-      <Skeleton className="h-8 w-40 bg-black/5" />
+      <Skeleton className="h-8 w-40 bg-surface-raised" />
       <div className="grid flex-1 grid-cols-3 gap-3">
-        <Skeleton className="col-span-2 h-full bg-black/5" />
-        <Skeleton className="h-full bg-black/5" />
+        <Skeleton className="col-span-2 h-full bg-surface-raised" />
+        <Skeleton className="h-full bg-surface-raised" />
       </div>
     </div>
   );

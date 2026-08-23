@@ -29,8 +29,14 @@ export type ASTNodeType =
   | 'image'
   | 'input'
   | 'card'
-  | 'freehand' // NEW — decorative overlay ink, see FreehandStroke
-  | 'component-instance'; // NEW — references a ComponentDefinition by id
+  | 'freehand' // decorative overlay ink
+  | 'component-instance' // references a ComponentDefinition by id
+  | 'frame' // first-class Figma visual frame container
+  | 'section' // organizational canvas section
+  | 'group' // logical group of objects
+  | 'rectangle' // shape primitive
+  | 'ellipse' // shape primitive
+  | 'line'; // shape primitive
 
 export const AST_NODE_TYPES: readonly ASTNodeType[] = [
   'container',
@@ -43,14 +49,23 @@ export const AST_NODE_TYPES: readonly ASTNodeType[] = [
   'card',
   'freehand',
   'component-instance',
+  'frame',
+  'section',
+  'group',
+  'rectangle',
+  'ellipse',
+  'line',
 ] as const;
 
-// Structural/flow node types that participate in normal layout resolution.
+// Structural/flow/frame node types that participate in container layout.
 export const CONTAINER_NODE_TYPES: readonly ASTNodeType[] = [
   'container',
   'grid',
   'flex',
   'card',
+  'frame',
+  'section',
+  'group',
 ];
 
 export const LEAF_NODE_TYPES: readonly ASTNodeType[] = [
@@ -58,11 +73,18 @@ export const LEAF_NODE_TYPES: readonly ASTNodeType[] = [
   'button',
   'image',
   'input',
+  'rectangle',
+  'ellipse',
+  'line',
 ];
 
-// Node types that never participate in flow layout — they are positioned
-// out-of-band (freehand overlays) or resolve to a referenced subtree
-// (component instances resolve via their ComponentDefinition's own root).
+export const SHAPE_NODE_TYPES: readonly ASTNodeType[] = [
+  'rectangle',
+  'ellipse',
+  'line',
+];
+
+// Node types that never participate in flow layout.
 export const OVERLAY_NODE_TYPES: readonly ASTNodeType[] = ['freehand'];
 
 export type DisplayMode = 'flex' | 'grid' | 'block';
@@ -164,18 +186,42 @@ export interface ComponentDefinition {
   exposedProps: ExposedProp[];
 }
 
+export type HorizontalConstraint = 'left' | 'right' | 'left-right' | 'center' | 'scale';
+export type VerticalConstraint = 'top' | 'bottom' | 'top-bottom' | 'center' | 'scale';
+
+export interface LayoutConstraints {
+  horizontal?: HorizontalConstraint;
+  vertical?: VerticalConstraint;
+}
+
+export type SizingMode = 'fixed' | 'hug' | 'fill';
+
 export interface LayoutASTNode {
   id: string;
   type: ASTNodeType;
   name: string;
   layoutProps: LayoutProps; // flow/semantic — the compiler reads this directly
-  responsive?: ResponsiveOverrides; // NEW — per-breakpoint layoutProps deltas
+  responsive?: ResponsiveOverrides; // per-breakpoint layoutProps deltas
   styleProps?: StyleProps;
   textContent?: string;
-  promptDirective?: string; // see Section 6 for precedence rules
+  promptDirective?: string;
   children?: LayoutASTNode[];
 
-  // --- canvas/editor-only. The compiler never reads these directly. -----
+  // --- Figma-style infinite canvas positioning & layout ---
+  x?: number; // World-coordinate x position on infinite canvas
+  y?: number; // World-coordinate y position on infinite canvas
+  width?: number; // Explicit world width
+  height?: number; // Explicit world height
+  rotation?: number; // Rotation in degrees (0 to 360)
+  autoLayout?: boolean; // When true, frame uses flex/grid flow; when false, freeform coordinates
+  clipContent?: boolean; // When true, frame clips overflow
+  locked?: boolean; // When true, node is locked from selection and dragging
+  hidden?: boolean; // When true, node is hidden
+  constraints?: LayoutConstraints;
+  sizingHorizontal?: SizingMode;
+  sizingVertical?: SizingMode;
+
+  // --- canvas/editor derived cache. The compiler never reads these directly. -----
   position?: ResolvedPosition; // derived + cached by the resolver
   isOverlay?: boolean; // true for freehand: skips flow resolution entirely
 
