@@ -2,56 +2,394 @@
 @import "tw-animate-css";
 
 /*
- * Mirrors lib/design/tokens.ts as Tailwind v4 theme variables. These two files are the
- * single source of truth for the studio's own visual language and must be kept in sync
- * manually — Konva (lib/design/tokens.ts consumers) can't read CSS custom properties,
- * and Tailwind's @theme block can't import a .ts file, so there's no way to generate one
- * from the other automatically without an extra build step. If you change a color here,
- * change it in lib/design/tokens.ts too, and vice versa.
+ * Single source of truth for the studio's visual language:
+ * Supports dark mode (Graphite Drafting Table) and light mode (Vellum Drafting Table).
  */
 @theme {
-  --color-app: #050506;
-  --color-surface: #0b0b0f;
-  --color-surface-raised: #111116;
-  --color-canvas: #ffffff;
+  --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
-  --color-border-default: rgba(255, 255, 255, 0.1);
-  --color-border-strong: rgba(255, 255, 255, 0.2);
+  --color-app: var(--color-app);
+  --color-surface: var(--color-surface);
+  --color-surface-raised: var(--color-surface-raised);
+  --color-surface-modal: var(--color-surface-modal);
+  --color-canvas: var(--color-canvas);
 
-  --color-text-primary: #ffffff;
-  --color-text-secondary: rgba(255, 255, 255, 0.7);
-  --color-text-muted: rgba(255, 255, 255, 0.5);
-  --color-text-disabled: rgba(255, 255, 255, 0.3);
+  --color-border-default: var(--color-border-default);
+  --color-border-strong: var(--color-border-strong);
+  --color-border-subtle: var(--color-border-subtle);
 
-  --color-accent-primary: #38bdf8;
-  --color-accent-primary-hover: #0ea5e9;
-  --color-accent-primary-muted: rgba(56, 189, 248, 0.15);
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-muted);
+  --color-text-disabled: var(--color-text-disabled);
 
-  --color-success: #34d399;
-  --color-warning: #fbbf24;
-  --color-danger: #f87171;
-  --color-danger-muted: rgba(248, 113, 113, 0.12);
-  --color-info: #818cf8;
+  --color-accent-structure: var(--color-accent-structure);
+  --color-accent-structure-dim: var(--color-accent-structure-dim);
+  --color-accent-structure-muted: var(--color-accent-structure-muted);
+  --color-accent-structure-ink: var(--color-accent-structure-ink);
 
+  --color-accent-generative: var(--color-accent-generative);
+  --color-accent-generative-dim: var(--color-accent-generative-dim);
+  --color-accent-generative-muted: var(--color-accent-generative-muted);
+  --color-accent-generative-ink: var(--color-accent-generative-ink);
+
+  --color-accent-primary: var(--color-accent-primary);
+  --color-accent-primary-hover: var(--color-accent-primary-hover);
+  --color-accent-primary-muted: var(--color-accent-primary-muted);
+
+  --color-success: var(--color-success);
+  --color-success-ink: var(--color-success-ink);
+  --color-warning: var(--color-warning);
+  --color-warning-ink: var(--color-warning-ink);
+  --color-danger: var(--color-danger);
+  --color-danger-ink: var(--color-danger-ink);
+  --color-danger-muted: var(--color-danger-muted);
+  --color-info: var(--color-info);
+
+  --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-xl: 16px;
+  --radius-lg: 8px;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
 
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
-  --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
 }
 
-:root {
+:root,
+.dark {
   color-scheme: dark;
+
+  --color-app: #0B0F14;
+  --color-surface: #11161D;
+  --color-surface-raised: #161D26;
+  --color-surface-modal: #1C2430;
+  --color-canvas: #080B0E;
+  --color-dot-grid: rgba(255, 255, 255, 0.06);
+
+  --color-border-default: #262C36;
+  --color-border-strong: #3D4756;
+  --color-border-subtle: #181E27;
+
+  --color-text-primary: #F0F3F6;
+  --color-text-secondary: #8B949E;
+  --color-text-muted: #768390;
+  --color-text-disabled: #484F58;
+
+  --color-accent-structure: #388BFD;
+  --color-accent-structure-dim: #1F6FEB;
+  --color-accent-structure-muted: rgba(56, 139, 253, 0.12);
+  --color-accent-structure-ink: #0D419D;
+
+  --color-accent-generative: #D29922;
+  --color-accent-generative-dim: #9E6A03;
+  --color-accent-generative-muted: rgba(210, 153, 34, 0.12);
+  --color-accent-generative-ink: #7A4C00;
+
+  --color-accent-primary: #388BFD;
+  --color-accent-primary-hover: #58A6FF;
+  --color-accent-primary-muted: rgba(56, 139, 253, 0.14);
+
+  --color-success: #3FB950;
+  --color-success-ink: #238636;
+  --color-warning: #D29922;
+  --color-warning-ink: #9E6A03;
+  --color-danger: #F85149;
+  --color-danger-ink: #DA3633;
+  --color-danger-muted: rgba(248, 81, 73, 0.12);
+  --color-info: #388BFD;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+.light {
+  color-scheme: light;
+
+  --color-app: #F4F6F8;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #EAEFF4;
+  --color-surface-modal: #FFFFFF;
+  --color-canvas: #EDF1F5;
+  --color-dot-grid: rgba(15, 23, 42, 0.08);
+
+  --color-border-default: #D0D7DE;
+  --color-border-strong: #8C959F;
+  --color-border-subtle: #E6EBF1;
+
+  --color-text-primary: #1F2328;
+  --color-text-secondary: #424A53;
+  --color-text-muted: #59636E;
+  --color-text-disabled: #8C959F;
+
+  --color-accent-structure: #0969DA;
+  --color-accent-structure-dim: #0550AE;
+  --color-accent-structure-muted: rgba(9, 105, 218, 0.08);
+  --color-accent-structure-ink: #033D8B;
+
+  --color-accent-generative: #D29922;
+  --color-accent-generative-dim: #9E6A03;
+  --color-accent-generative-muted: rgba(210, 153, 34, 0.12);
+  --color-accent-generative-ink: #7A4C00;
+
+  --color-accent-primary: #0969DA;
+  --color-accent-primary-hover: #0550AE;
+  --color-accent-primary-muted: rgba(9, 105, 218, 0.10);
+
+  --color-success: #1A7F37;
+  --color-success-ink: #116329;
+  --color-warning: #9A6700;
+  --color-warning-ink: #7D5300;
+  --color-danger: #CF222E;
+  --color-danger-ink: #A40E26;
+  --color-danger-muted: rgba(207, 34, 46, 0.08);
+  --color-info: #0969DA;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.08);
 }
 
 html,
 body {
   height: 100%;
+  background-color: var(--color-app);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans, "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+/* Tabular numbers utility for numeric / coordinate readouts */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Compile Progress Strip */
+body {
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  letter-spacing: -0.012em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Frame draw-in — used by FrameChrome (login ghost frames, auth frame, dashboard
+   primary tile). One entrance grammar, reused at different delays/contexts
+   rather than a different effect invented per element. */
+@keyframes frame-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes compileSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-compile-strip {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-accent-structure) 25%,
+    var(--color-accent-generative) 50%,
+    var(--color-accent-structure) 75%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: compileSweep 1.5s linear infinite;
+}
+
+/* ==========================================================================
+   Clerk UI System Overrides (High-contrast, Theme-aware, Instrument Style)
+   ========================================================================== */
+
+/* UserButton Dropdown Popover */
+.cl-userButtonPopoverCard,
+.cl-userButtonPopoverRoot {
+  background-color: var(--color-surface-modal) !important;
+  border: 1px solid var(--color-border-default) !important;
+  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--color-border-subtle) !important;
+  border-radius: 0px !important;
+  color: var(--color-text-primary) !important;
+  padding: 6px !important;
+}
+
+.cl-userButtonPopoverMain {
+  background: transparent !important;
+}
+
+.cl-userPreview {
+  padding: 8px 10px !important;
+}
+
+.cl-userPreviewMainIdentifier {
+  color: var(--color-text-primary) !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  letter-spacing: -0.01em !important;
+  font-family: var(--font-mono), monospace !important;
+  text-transform: uppercase !important;
+}
+
+.cl-userPreviewSecondaryIdentifier {
+  color: var(--color-text-muted) !important;
+  font-size: 11px !important;
+  font-family: var(--font-mono), monospace !important;
+}
+
+.cl-userButtonPopoverActions {
+  border-top: 1px dashed var(--color-border-strong) !important;
+  padding-top: 4px !important;
+  margin-top: 4px !important;
+}
+
+.cl-userButtonPopoverActionButton {
+  color: var(--color-text-primary) !important;
+  border-radius: 0px !important;
+  padding: 7px 10px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  font-family: var(--font-mono), monospace !important;
+  text-transform: uppercase !important;
+  transition: all 120ms ease !important;
+}
+
+.cl-userButtonPopoverActionButton:hover {
+  background-color: var(--color-surface-raised) !important;
+  color: var(--color-accent-structure) !important;
+}
+
+.cl-userButtonPopoverActionButtonText {
+  color: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+}
+
+.cl-userButtonPopoverActionButtonIcon,
+.cl-userButtonPopoverActionButtonIconBox {
+  color: var(--color-text-secondary) !important;
+}
+
+.cl-userButtonPopoverFooter {
+  border-top: 1px solid var(--color-border-subtle) !important;
+  background: transparent !important;
+  padding: 6px 10px !important;
+  opacity: 0.75 !important;
+}
+
+/* UserProfile Full Modal Window */
+.cl-modalBackdrop {
+  background-color: rgba(0, 0, 0, 0.85) !important;
+  backdrop-filter: blur(4px) !important;
+}
+
+.cl-modalContent {
+  border-radius: 0px !important;
+  overflow: hidden !important;
+  border: 1px solid var(--color-accent-structure) !important;
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.9), 0 0 0 1px var(--color-accent-structure-muted) !important;
+}
+
+.cl-userProfile-root {
+  background-color: var(--color-app) !important;
+  border: none !important;
+  color: var(--color-text-primary) !important;
+}
+
+.cl-navbar {
+  background-color: var(--color-surface) !important;
+  border-right: 1px solid var(--color-border-default) !important;
+}
+
+.cl-navbarButton {
+  color: var(--color-text-secondary) !important;
+  border-radius: 0px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  font-family: var(--font-mono), monospace !important;
+  text-transform: uppercase !important;
+  transition: all 120ms ease !important;
+}
+
+.cl-navbarButton:hover {
+  background-color: var(--color-surface-raised) !important;
+  color: var(--color-text-primary) !important;
+}
+
+.cl-navbarButton[data-active="true"] {
+  background-color: var(--color-accent-structure-muted) !important;
+  color: var(--color-accent-structure) !important;
+  border-right: 2px solid var(--color-accent-structure) !important;
+  font-weight: 600 !important;
+}
+
+.cl-pageScrollBox {
+  background-color: var(--color-app) !important;
+}
+
+.cl-profileSection {
+  border-bottom: 1px dashed var(--color-border-strong) !important;
+}
+
+.cl-profileSectionTitleText {
+  color: var(--color-text-primary) !important;
+  font-family: var(--font-mono), monospace !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+}
+
+.cl-profileSectionContent,
+.cl-profileSectionPrimaryButton {
+  color: var(--color-text-secondary) !important;
+}
+
+.cl-formButtonPrimary {
+  background-color: var(--color-accent-structure) !important;
+  color: #ffffff !important;
+  font-family: var(--font-mono), monospace !important;
+  text-transform: uppercase !important;
+  font-weight: 600 !important;
+  border-radius: 0px !important;
+  letter-spacing: 0.05em !important;
+  transition: background-color 120ms ease !important;
+}
+
+.cl-formButtonPrimary:hover {
+  background-color: var(--color-accent-structure-dim) !important;
+}
+
+.cl-formButtonReset {
+  color: var(--color-text-muted) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-compile-strip {
+    animation: none;
+    background: var(--color-accent-generative);
+  }
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

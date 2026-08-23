@@ -6,22 +6,29 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-xs font-medium ' +
-    'transition-colors duration-150 ease-standard focus-visible:outline-none focus-visible:ring-2 ' +
-    'focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-app ' +
-    'disabled:pointer-events-none disabled:opacity-40',
+  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded text-xs font-medium ' +
+    'transition-all duration-120 ease-standard focus-visible:outline-none focus-visible:ring-1.5 ' +
+    'focus-visible:ring-accent-structure focus-visible:ring-offset-1 focus-visible:ring-offset-app ' +
+    'disabled:pointer-events-none disabled:opacity-40 select-none cursor-pointer',
   {
     variants: {
       variant: {
         default:
-          'border border-border-default bg-white/5 text-text-secondary hover:bg-white/10 hover:text-text-primary',
-        primary: 'bg-accent-primary text-[#04121a] hover:bg-accent-primary-hover',
-        ghost: 'text-text-secondary hover:bg-white/5 hover:text-text-primary',
-        destructive: 'border border-danger/20 bg-danger-muted text-danger hover:bg-danger/20',
+          'border border-border-default bg-surface-raised text-text-primary hover:bg-surface-modal hover:border-border-strong shadow-sm active:translate-y-[0.5px]',
+        primary:
+          'bg-accent-structure text-white dark:text-[#0B0F14] font-semibold hover:bg-accent-primary-hover shadow-sm active:translate-y-[0.5px] border border-transparent',
+        generative:
+          'bg-accent-generative text-[#0B0F14] font-semibold hover:brightness-110 shadow-sm active:translate-y-[0.5px] border border-transparent',
+        ghost:
+          'text-text-secondary hover:bg-surface-raised hover:text-text-primary active:bg-surface-modal',
+        outline:
+          'border border-border-default bg-transparent text-text-primary hover:bg-surface-raised hover:border-border-strong active:translate-y-[0.5px]',
+        destructive:
+          'border border-danger/30 bg-danger-muted text-danger hover:bg-danger/20 active:translate-y-[0.5px]',
       },
       size: {
-        sm: 'h-7 px-2.5',
-        md: 'h-9 px-3.5',
+        sm: 'h-7 px-2.5 text-[11px]',
+        md: 'h-8 px-3 text-xs',
         icon: 'h-7 w-7 p-0',
       },
     },

@@ -36,7 +36,7 @@ const DialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         'fixed left-1/2 top-1/2 z-[50] w-full max-w-md -translate-x-1/2 -translate-y-1/2',
-        'rounded-lg border border-border-default bg-surface-raised p-5 text-text-primary shadow-lg',
+        'rounded-md border border-border-default bg-surface-modal p-5 text-text-primary shadow-2xl',
         'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
         'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
         className
@@ -44,7 +44,7 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-3 top-3 rounded-md p-1 text-text-muted transition-colors hover:bg-white/5 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50">
+      <DialogPrimitive.Close className="absolute right-3 top-3 rounded p-1 text-text-muted transition-colors hover:bg-surface-raised hover:text-text-primary focus-visible:outline-none focus-visible:ring-1.5 focus-visible:ring-accent-structure">
         <X size={14} />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>

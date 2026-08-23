@@ -14,7 +14,10 @@ export const layouts = pgTable(
     // this is the source of truth; title/targetFramework above are denormalized for fast listing.
     document: jsonb('document').$type<LayoutASTDocument>().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index('layouts_user_id_idx').on(table.userId),

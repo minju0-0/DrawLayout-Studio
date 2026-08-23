@@ -1,6 +1,5 @@
-'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Blocks, GripVertical, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Blocks, GripVertical, Pencil, Plus, Sparkles, Trash2, Unlink, X } from 'lucide-react';
 import {
   useCanvasStore,
   selectComponentDefinitions,
@@ -22,7 +21,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
-const CONTAINER_TYPES: ASTNodeType[] = ['container', 'flex', 'grid', 'card'];
+const CONTAINER_TYPES: ASTNodeType[] = ['container', 'flex', 'grid', 'card', 'frame'];
 const EXPOSED_PROP_TYPES: ExposedPropType[] = ['text', 'color', 'boolean', 'number'];
 
 function countInstances(node: { type: ASTNodeType; instanceOf?: string; children?: unknown[] }, componentId: string): number {
@@ -38,7 +37,7 @@ function defaultValueForType(type: ExposedPropType): unknown {
     case 'text':
       return '';
     case 'color':
-      return '#38bdf8';
+      return '#388BFD';
     case 'boolean':
       return false;
     case 'number':
@@ -58,7 +57,7 @@ function ExposedPropRow({ prop, onChange, onRemove }: ExposedPropRowProps): Reac
         value={prop.key}
         onChange={(e) => onChange({ key: e.target.value })}
         placeholder="propKey"
-        className="w-24 rounded-md border border-border-default bg-white/5 px-1.5 py-1 text-xs text-text-primary outline-none focus:border-accent-primary"
+        className="w-24 rounded border border-border-default bg-surface px-1.5 py-1 font-mono text-xs text-text-primary outline-none focus:border-accent-structure"
       />
       <select
         value={prop.type}
@@ -66,7 +65,7 @@ function ExposedPropRow({ prop, onChange, onRemove }: ExposedPropRowProps): Reac
           const type = e.target.value as ExposedPropType;
           onChange({ type, defaultValue: defaultValueForType(type) });
         }}
-        className="rounded-md border border-border-default bg-white/5 px-1.5 py-1 text-xs text-text-primary outline-none focus:border-accent-primary"
+        className="rounded border border-border-default bg-surface px-1.5 py-1 font-mono text-xs text-text-primary outline-none focus:border-accent-structure"
       >
         {EXPOSED_PROP_TYPES.map((type) => (
           <option key={type} value={type} className="bg-surface-raised">
@@ -84,9 +83,9 @@ function ExposedPropRow({ prop, onChange, onRemove }: ExposedPropRowProps): Reac
       ) : prop.type === 'color' ? (
         <input
           type="color"
-          value={typeof prop.defaultValue === 'string' ? prop.defaultValue : '#38bdf8'}
+          value={typeof prop.defaultValue === 'string' ? prop.defaultValue : '#388BFD'}
           onChange={(e) => onChange({ defaultValue: e.target.value })}
-          className="h-6 w-9 rounded border border-border-default bg-transparent"
+          className="h-6 w-9 rounded border border-border-default bg-transparent cursor-pointer"
         />
       ) : (
         <input
@@ -96,7 +95,7 @@ function ExposedPropRow({ prop, onChange, onRemove }: ExposedPropRowProps): Reac
             onChange({ defaultValue: prop.type === 'number' ? Number(e.target.value) : e.target.value })
           }
           placeholder="default"
-          className="w-20 rounded-md border border-border-default bg-white/5 px-1.5 py-1 text-xs text-text-primary outline-none focus:border-accent-primary"
+          className="w-20 rounded border border-border-default bg-surface px-1.5 py-1 font-mono text-xs text-text-primary outline-none focus:border-accent-structure"
         />
       )}
       <button
@@ -213,152 +212,276 @@ export function ComponentPanel({ className }: ComponentPanelProps): React.JSX.El
   const document = useCanvasStore((state) => state.document);
   const components = useCanvasStore(selectComponentDefinitions);
   const selectedNode = useCanvasStore(selectSelectedNode);
+  const extractAsComponent = useCanvasStore((state) => state.extractAsComponent);
   const addComponentInstance = useCanvasStore((state) => state.addComponentInstance);
   const updateComponentDefinition = useCanvasStore((state) => state.updateComponentDefinition);
+  const deleteComponentDefinition = useCanvasStore((state) => state.deleteComponentDefinition);
+  const detachComponentInstance = useCanvasStore((state) => state.detachComponentInstance);
   const overrideInstanceProp = useCanvasStore((state) => state.overrideInstanceProp);
+
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [componentNameInput, setComponentNameInput] = useState('');
+
+  const isExtractable = useMemo(() => {
+    return Boolean(
+      selectedNode &&
+        selectedNode.id !== document.root.id &&
+        selectedNode.type !== 'component-instance' &&
+        selectedNode.type !== 'freehand'
+    );
+  }, [selectedNode, document.root.id]);
+
+  useEffect(() => {
+    if (selectedNode) {
+      setComponentNameInput(selectedNode.name || 'Component');
+    }
+  }, [selectedNode]);
+
+  const handleExtract = useCallback(() => {
+    if (!selectedNode || !isExtractable) return;
+    const name = componentNameInput.trim() || selectedNode.name;
+    extractAsComponent(selectedNode.id, name);
+  }, [selectedNode, isExtractable, componentNameInput, extractAsComponent]);
+
   const insertionTargetId = useMemo(() => {
     if (selectedNode && CONTAINER_TYPES.includes(selectedNode.type)) return selectedNode.id;
     return document.root.id;
   }, [selectedNode, document.root.id]);
+
   const handlePlace = useCallback(
     (componentId: string) => {
       addComponentInstance(insertionTargetId, componentId);
     },
     [addComponentInstance, insertionTargetId]
   );
+
   const handleDragStart = useCallback((e: React.DragEvent, componentId: string) => {
     e.dataTransfer.setData(COMPONENT_DRAG_MIME_TYPE, componentId);
     e.dataTransfer.effectAllowed = 'copy';
   }, []);
+
   const editingDefinition = useMemo(
     () => components.find((c) => c.id === editingId) ?? null,
     [components, editingId]
   );
+
   const activeInstance =
     selectedNode?.type === 'component-instance' && selectedNode.instanceOf ? selectedNode : null;
   const activeDefinition = useMemo(
     () => (activeInstance ? components.find((c) => c.id === activeInstance.instanceOf) ?? null : null),
     [activeInstance, components]
   );
+
   return (
-    <div className={cn('flex flex-col', className)}>
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-border-default px-2 py-1.5 text-[11px] font-medium uppercase tracking-wide text-text-muted">
-        <Blocks size={12} />
-        Components
+    <div className={cn('flex flex-col h-full bg-surface', className)}>
+      <div className="flex shrink-0 items-center justify-between border-b border-border-default px-3 py-2 text-xs font-medium text-text-muted">
+        <div className="flex items-center gap-1.5">
+          <Blocks size={13} className="text-accent-structure" />
+          <span className="font-semibold text-text-primary">Components</span>
+        </div>
+        <span className="rounded bg-surface-raised px-1.5 py-0.5 text-[10px] text-text-muted border border-border-default tabular-nums">
+          {components.length}
+        </span>
       </div>
-      <div className="flex-1 overflow-y-auto p-1">
-        {components.length === 0 ? (
-          <p className="px-2 py-3 text-[11px] leading-relaxed text-text-disabled">
-            Select a node and use &quot;Extract as Component&quot; to create your first reusable component.
-          </p>
+
+      <div className="flex-1 overflow-y-auto p-2 flex flex-col gap-2.5">
+        {/* Extract as Component Section */}
+        {isExtractable ? (
+          <div className="rounded border border-accent-structure/40 bg-accent-structure-muted p-2 flex flex-col gap-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-accent-structure">
+              <Sparkles size={12} />
+              <span>Create Component</span>
+            </div>
+            <p className="text-[11px] text-text-secondary leading-tight">
+              Convert &quot;{selectedNode?.name}&quot; into a reusable component symbol.
+            </p>
+            <div className="flex gap-1.5 pt-0.5">
+              <input
+                type="text"
+                value={componentNameInput}
+                onChange={(e) => setComponentNameInput(e.target.value)}
+                placeholder="Symbol name..."
+                className="flex-1 min-w-0 rounded border border-border-default bg-surface px-2 py-1 font-mono text-xs text-text-primary outline-none focus:border-accent-structure"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="primary"
+                onClick={handleExtract}
+                className="h-7 text-xs px-2.5 shrink-0 font-medium"
+              >
+                Extract
+              </Button>
+            </div>
+          </div>
         ) : (
-          <div className="flex flex-col gap-0.5">
-            {components.map((def) => {
-              const instanceCount = countInstances(document.root, def.id);
-              return (
-                <div
-                  key={def.id}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, def.id)}
-                  className="group flex cursor-grab items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-text-secondary hover:bg-white/5"
-                >
-                  <GripVertical size={11} className="shrink-0 text-text-disabled" />
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-sm"
-                    style={{ backgroundColor: getNodeTypeColor('component-instance') }}
-                    aria-hidden
-                  />
-                  <span className="flex-1 truncate">{def.name}</span>
-                  <span className="shrink-0 text-[10px] text-text-disabled">
-                    {instanceCount}× · {def.exposedProps.length} prop{def.exposedProps.length === 1 ? '' : 's'}
-                  </span>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => handlePlace(def.id)}
-                        aria-label={`Place ${def.name}`}
-                        className="shrink-0 text-text-disabled opacity-0 transition-opacity hover:text-accent-primary group-hover:opacity-100"
-                      >
-                        <Plus size={12} />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      Place instance in {insertionTargetId === document.root.id ? 'Root' : selectedNode?.name}
-                      {' — or drag onto the canvas'}
-                    </TooltipContent>
-                  </Tooltip>
-                  <button
-                    type="button"
-                    onClick={() => setEditingId(def.id)}
-                    aria-label={`Edit ${def.name}`}
-                    className="shrink-0 text-text-disabled opacity-0 transition-opacity hover:text-text-primary group-hover:opacity-100"
-                  >
-                    <Pencil size={11} />
-                  </button>
-                </div>
-              );
-            })}
+          <div className="rounded border border-border-default bg-surface-raised p-2 text-[10px] font-mono leading-relaxed text-text-muted">
+            Select any container, card, or flex node to extract it as a reusable symbol.
           </div>
         )}
-        {activeInstance && activeDefinition && activeDefinition.exposedProps.length > 0 && (
-          <div className="mt-2 border-t border-border-default pt-2">
-            <p className="px-1.5 pb-1 text-[10px] font-medium uppercase tracking-wide text-text-disabled">
-              {activeDefinition.name} instance
+
+        {/* Selected Component Instance Inspector & Detach */}
+        {activeInstance && activeDefinition && (
+          <div className="rounded border border-accent-structure/30 bg-surface-raised p-2 flex flex-col gap-2">
+            <div className="flex items-center justify-between border-b border-border-default pb-1">
+              <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-accent-structure">
+                <Blocks size={12} />
+                <span>{activeDefinition.name} (Instance)</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => detachComponentInstance(activeInstance.id)}
+                className="flex items-center gap-1 rounded border border-border-default bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text-muted hover:border-accent-generative hover:text-accent-generative transition"
+                title="Detach instance into independent editable nodes"
+              >
+                <Unlink size={11} />
+                <span>Detach</span>
+              </button>
+            </div>
+
+            {activeDefinition.exposedProps.length > 0 ? (
+              <div className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                  PROP_OVERRIDES
+                </span>
+                {activeDefinition.exposedProps.map((prop) => {
+                  const overrideValue = activeInstance.propOverrides?.[prop.key];
+                  const value = overrideValue ?? prop.defaultValue;
+                  return (
+                    <div key={prop.key} className="flex items-center gap-1.5">
+                      <span className="w-16 shrink-0 truncate font-mono text-[11px] text-text-muted">{prop.key}</span>
+                      {prop.type === 'boolean' ? (
+                        <input
+                          type="checkbox"
+                          checked={Boolean(value)}
+                          onChange={(e) => overrideInstanceProp(activeInstance.id, prop.key, e.target.checked)}
+                          className="h-3.5 w-3.5"
+                        />
+                      ) : prop.type === 'color' ? (
+                        <input
+                          type="color"
+                          value={typeof value === 'string' ? value : '#388BFD'}
+                          onChange={(e) => overrideInstanceProp(activeInstance.id, prop.key, e.target.value)}
+                          className="h-6 w-9 rounded border border-border-default bg-transparent cursor-pointer"
+                        />
+                      ) : (
+                        <input
+                          type={prop.type === 'number' ? 'number' : 'text'}
+                          value={String(value ?? '')}
+                          onChange={(e) =>
+                            overrideInstanceProp(
+                              activeInstance.id,
+                              prop.key,
+                              prop.type === 'number' ? Number(e.target.value) : e.target.value
+                            )
+                          }
+                          className="flex-1 rounded border border-border-default bg-surface px-1.5 py-1 font-mono text-xs text-text-primary outline-none focus:border-accent-structure"
+                        />
+                      )}
+                      {overrideValue !== undefined && (
+                        <button
+                          type="button"
+                          onClick={() => overrideInstanceProp(activeInstance.id, prop.key, undefined)}
+                          aria-label={`Reset ${prop.key} to default`}
+                          className="shrink-0 text-text-disabled hover:text-text-primary"
+                        >
+                          <X size={11} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="font-mono text-[10px] text-text-muted">
+                No customizable props defined. Click Edit in the symbols list to add props.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Reusable Component Symbols List */}
+        <div className="flex flex-col gap-1">
+          <span className="px-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+            SYMBOLS_INDEX ({components.length})
+          </span>
+
+          {components.length === 0 ? (
+            <p className="px-2 py-4 text-center font-mono text-xs text-text-muted/60">
+              No reusable symbols created yet.
             </p>
-            <div className="flex flex-col gap-1 px-1.5">
-              {activeDefinition.exposedProps.map((prop) => {
-                const overrideValue = activeInstance.propOverrides?.[prop.key];
-                const value = overrideValue ?? prop.defaultValue;
+          ) : (
+            <div className="flex flex-col gap-1">
+              {components.map((def) => {
+                const instanceCount = countInstances(document.root, def.id);
                 return (
-                  <div key={prop.key} className="flex items-center gap-1.5">
-                    <span className="w-16 shrink-0 truncate text-[11px] text-text-muted">{prop.key}</span>
-                    {prop.type === 'boolean' ? (
-                      <input
-                        type="checkbox"
-                        checked={Boolean(value)}
-                        onChange={(e) => overrideInstanceProp(activeInstance.id, prop.key, e.target.checked)}
-                        className="h-3.5 w-3.5"
-                      />
-                    ) : prop.type === 'color' ? (
-                      <input
-                        type="color"
-                        value={typeof value === 'string' ? value : '#38bdf8'}
-                        onChange={(e) => overrideInstanceProp(activeInstance.id, prop.key, e.target.value)}
-                        className="h-6 w-10 rounded border border-border-default bg-transparent"
-                      />
-                    ) : (
-                      <input
-                        type={prop.type === 'number' ? 'number' : 'text'}
-                        value={String(value ?? '')}
-                        onChange={(e) =>
-                          overrideInstanceProp(
-                            activeInstance.id,
-                            prop.key,
-                            prop.type === 'number' ? Number(e.target.value) : e.target.value
-                          )
-                        }
-                        className="flex-1 rounded-md border border-border-default bg-white/5 px-1.5 py-1 text-xs text-text-primary outline-none focus:border-accent-primary"
-                      />
-                    )}
-                    {overrideValue !== undefined && (
-                      <button
-                        type="button"
-                        onClick={() => overrideInstanceProp(activeInstance.id, prop.key, undefined)}
-                        aria-label={`Reset ${prop.key} to default`}
-                        className="shrink-0 text-text-disabled hover:text-text-primary"
-                      >
-                        <X size={11} />
-                      </button>
-                    )}
+                  <div
+                    key={def.id}
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, def.id)}
+                    className="group flex cursor-grab items-center gap-2 rounded border border-border-default bg-surface p-1.5 text-xs text-text-primary transition hover:border-accent-structure hover:bg-surface-raised"
+                  >
+                    <GripVertical size={13} className="shrink-0 text-text-disabled" />
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-xs"
+                      style={{ backgroundColor: getNodeTypeColor('component-instance') }}
+                      aria-hidden
+                    />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-mono text-[11px] font-medium">{def.name}</span>
+                      <span className="font-mono text-[9px] text-text-muted">
+                        {instanceCount} inst · {def.exposedProps.length} props
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            onClick={() => handlePlace(def.id)}
+                            aria-label={`Insert ${def.name}`}
+                            className="rounded p-1 text-text-muted transition hover:bg-surface-modal hover:text-accent-structure"
+                          >
+                            <Plus size={13} />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>Place instance on canvas</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            onClick={() => setEditingId(def.id)}
+                            aria-label={`Edit ${def.name}`}
+                            className="rounded p-1 text-text-muted transition hover:bg-surface-modal hover:text-text-primary"
+                          >
+                            <Pencil size={12} />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>Edit name & exposed props</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            onClick={() => deleteComponentDefinition(def.id)}
+                            aria-label={`Delete ${def.name}`}
+                            className="rounded p-1 text-text-muted transition hover:bg-danger-muted hover:text-danger"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>Delete component definition</TooltipContent>
+                      </Tooltip>
+                    </div>
                   </div>
                 );
               })}
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
+
       <EditComponentDialog
         definition={editingDefinition}
         onOpenChange={(open) => {

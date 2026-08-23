@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation';
 import { auth } from '@clerk/nextjs/server';
-import { and, eq } from 'drizzle-orm';
-import { db, layouts } from '@/db';
 import { StudioLayout } from '@/components/studio/StudioLayout';
+import { getLayout } from '@/lib/storage/layoutStorage';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,15 +22,11 @@ export default async function StudioPage({ params }: StudioPageProps): Promise<R
     redirect('/dashboard');
   }
 
-  const [row] = await db
-    .select()
-    .from(layouts)
-    .where(and(eq(layouts.id, id), eq(layouts.userId, userId)))
-    .limit(1);
+  const layout = await getLayout(id, userId);
 
-  if (!row) {
+  if (!layout) {
     redirect('/dashboard');
   }
 
-  return <StudioLayout layoutId={row.id} initialDocument={row.document} />;
+  return <StudioLayout layoutId={layout.id} initialDocument={layout.document} />;
 }
