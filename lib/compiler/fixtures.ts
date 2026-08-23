@@ -158,6 +158,79 @@ const mixedLeafTypes: LayoutASTDocument = {
     ],
   },
 };
+// Step 13.6: exercises responsive overrides on a plain node AND the two-level
+// (ComponentDefinition.root vs. component-instance) precedence rule — instance
+// wins over definition for a key both specify at the same breakpoint.
+const responsiveComponentInstances: LayoutASTDocument = {
+  version: '1.0.0',
+  metadata: baseMetadata('Responsive Component Instances'),
+  tokens: [],
+  components: [
+    {
+      id: 'badge-def',
+      name: 'Badge',
+      exposedProps: [{ key: 'label', type: 'text', defaultValue: 'New' }],
+      root: {
+        id: 'badge-root',
+        type: 'card',
+        name: 'BadgeRoot',
+        layoutProps: { display: 'flex', direction: 'row', gap: 4, padding: 8, crossAlignment: 'center' },
+        // Definition declares its own sm behavior: stack + tighten padding.
+        responsive: { sm: { direction: 'column', padding: 4 } },
+        children: [
+          { id: 'badge-label', type: 'text', name: 'BadgeLabel', layoutProps: { display: 'block' }, textContent: '{{label}}' },
+        ],
+      },
+    },
+  ],
+  root: {
+    id: 'root',
+    type: 'container',
+    name: 'ResponsiveShowcase',
+    layoutProps: { display: 'flex', direction: 'column', gap: 24, width: 'full' },
+    children: [
+      // Instance A: no responsive of its own — at sm, the definition's own
+      // override (direction: column, padding: 4) must be the effective result.
+      {
+        id: 'badge-instance-a',
+        type: 'component-instance',
+        name: 'BadgeInstanceA',
+        layoutProps: { display: 'block' },
+        instanceOf: 'badge-def',
+        propOverrides: { label: 'Definition wins at sm' },
+      },
+      // Instance B: overrides "padding" at sm too — same key the definition's
+      // root also overrides at sm. Instance value (20) must win over the
+      // definition's value (4); "direction: column" (a key the instance does
+      // NOT touch) must still come through from the definition.
+      {
+        id: 'badge-instance-b',
+        type: 'component-instance',
+        name: 'BadgeInstanceB',
+        layoutProps: { display: 'block', padding: 12 },
+        responsive: { sm: { padding: 20 } },
+        instanceOf: 'badge-def',
+        propOverrides: { label: 'Instance wins at sm' },
+      },
+      // Plain (non-component) node with its own multi-breakpoint overrides —
+      // exercises the ordinary effectiveLayoutProps path outside any instance.
+      {
+        id: 'responsive-panel',
+        type: 'container',
+        name: 'ResponsivePanel',
+        layoutProps: { display: 'flex', direction: 'column', gap: 8, padding: 16, width: 'full' },
+        responsive: {
+          md: { direction: 'row', gap: 16 },
+          lg: { padding: 32 },
+        },
+        children: [
+          { id: 'panel-text', type: 'text', name: 'PanelText', layoutProps: { display: 'block' }, textContent: 'Resize me' },
+        ],
+      },
+    ],
+  },
+};
+
 
 export const COMPILER_FIXTURES: CompilerFixture[] = [
   { name: 'simple-flex-row', document: simpleFlexRow },
@@ -166,4 +239,5 @@ export const COMPILER_FIXTURES: CompilerFixture[] = [
   { name: 'deep-nesting', document: deepNesting },
   { name: 'freehand-overlay', document: freehandOverlay },
   { name: 'mixed-leaf-types', document: mixedLeafTypes },
+  { name: 'responsive-component-instances', document: responsiveComponentInstances },
 ];

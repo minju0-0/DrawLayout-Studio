@@ -27,7 +27,7 @@ export function toKebabCase(input: string): string {
  * traversal order or a running counter. Two "Card" nodes anywhere in the tree always
  * get the same suffix on every compile, regardless of what else changed elsewhere.
  */
-function stableSuffix(id: string): string {
+export function stableSuffix(id: string): string {
   return createHash('sha1').update(id).digest('hex').slice(0, 6);
 }
 
