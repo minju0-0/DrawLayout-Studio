@@ -11,16 +11,10 @@ export function MarketingFooter() {
         </div>
 
         <div className="flex items-center gap-6 font-mono text-[10px] uppercase tracking-widest text-text-muted">
-          <Link href="/dashboard" className="hover:text-text-primary transition-colors">
-            Dashboard
+          <Link href="/sandbox" className="hover:text-text-primary transition-colors">
+            Try Sandbox
           </Link>
-          <Link href="/login" className="hover:text-text-primary transition-colors">
-            Log In
-          </Link>
-          <Link href="/login/signup" className="hover:text-text-primary transition-colors">
-            Sign Up
-          </Link>
-          <Link href="https://github.com/prince/drawlayout-studio" target="_blank" rel="noopener noreferrer" className="hover:text-text-primary transition-colors">
+          <Link href="https://github.com/minju0-0/DrawLayout-Studio" target="_blank" rel="noopener noreferrer" className="hover:text-text-primary transition-colors">
             GitHub
           </Link>
         </div>

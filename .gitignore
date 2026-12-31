@@ -67,3 +67,6 @@ Thumbs.db
 
 # Custom / Validation / Design
 /.compiler-validation/
+
+/test-results/
+/playwright-report/

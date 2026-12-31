@@ -9,50 +9,50 @@ export function MarketingHero() {
   return (
     <div className="relative w-full min-h-[calc(100vh-4rem)] overflow-hidden bg-[#080B0E] text-[#F0F3F6] border-b border-[#262C36] flex items-center">
       {/* Drafting canvas locked in dark theme */}
-      <DraftingCanvas className="absolute inset-0 z-0 h-full w-full" dotSpacing={28} parallax={true}>
-        
+      <DraftingCanvas className="relative z-0 w-full" dotSpacing={28} parallax={true}>
+
         {/* Hero Content - Restrained, Dark Stage, Symmetrical Margins */}
         <div className="relative z-10 w-full py-16 md:py-20 lg:py-24">
           <div className="max-w-[1400px] mx-auto w-full px-6 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            
+
             {/* Left Column (5 cols): Oversized Headline, Paragraph, and Single Blue CTA */}
             <div className="lg:col-span-5 flex flex-col justify-center items-start space-y-8 z-20">
-              <h1 className="text-[2.75rem] md:text-[3.5rem] lg:text-[4.25rem] tracking-tight leading-[1.08] font-medium text-[#F0F3F6]">
+              <h1 className="text-[2.75rem] md:text-[3.5rem] lg:text-[clamp(3rem,4.5vw,4.25rem)] tracking-tight leading-[1.08] font-medium text-[#F0F3F6]">
                 Draw layouts.<br />
                 <span className="text-[#8B949E]">Compile to code.</span>
               </h1>
-              <p className="text-sm md:text-base text-[#8B949E] max-w-[420px] leading-relaxed">
-                A bespoke canvas that translates your mechanical wireframes directly into production-ready React, Vue, or HTML templates.
+              <p className="text-base md:text-lg text-[#aab9cc] max-w-[420px] leading-relaxed">
+                Edit a wireframe and watch the source change. Export React, Vue, Flutter or HTML/CSS directly from your browser. No account or AI key required.
               </p>
               {/* EXACTLY ONE BLUE ACCENT CTA */}
-              <Link 
-                href="/dashboard"
-                className="group inline-flex items-center justify-center gap-2.5 rounded-sm bg-[#388BFD] hover:bg-[#1F6FEB] px-6 py-3.5 text-sm font-medium text-white shadow-lg transition-all focus:ring-2 focus:ring-[#388BFD]/50 focus:outline-none"
+              <Link
+                href="/sandbox"
+                className="group inline-flex items-center justify-center gap-2.5 rounded-sm bg-[#8ac4ff] hover:bg-[#b1d8ff] px-6 py-3.5 text-base font-semibold text-[#0b192c] transition-colors"
               >
-                Start Drawing Now
+                Try Sandbox
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
               </Link>
             </div>
 
             {/* Right Column (7 cols): Real DrawLayout Canvas with Annotations and Secondary Code Specimen */}
-            <div className="lg:col-span-7 flex flex-col items-end w-full mt-4 lg:mt-0">
-              <div className="w-full max-w-[660px]">
-                
+            <div className="lg:col-span-7 min-w-0 flex flex-col items-end w-full mt-4 lg:mt-0">
+              <div className="w-full min-w-0 max-w-[660px]">
+
                 {/* Specimen Annotation Captions */}
-                <div className="w-full flex items-center justify-between font-mono text-[9px] uppercase tracking-widest text-[#768390] mb-2 px-1">
+                <div className="w-full flex items-center justify-between font-mono text-[11px] uppercase tracking-wide text-[#99aabe] mb-2 px-1">
                   <div className="flex items-center gap-3">
-                    <span>STAGE: INTERACTIVE</span>
-                    <span className="text-[#388BFD]">COORD: X:140 Y:290</span>
+                    <span>WIREFRAME EXAMPLE</span>
+
                   </div>
                   <div className="flex items-center gap-3 text-right">
                     <span>TARGET: REACT · TW</span>
-                    <span className="text-[#3FB950]">COMPILING: ACTIVE</span>
+                    <span className="hidden sm:inline text-[#3FB950]">SAMPLE OUTPUT</span>
                   </div>
                 </div>
 
                 {/* Canvas Surface Mockup / Specimen Stage */}
                 <div className="relative w-full bg-[#11161D] border border-[#262C36] rounded-sm shadow-2xl overflow-hidden p-0">
-                  
+
                   {/* Top Horizontal Canvas Ruler */}
                   <div className="h-5 bg-[#0B0F14] border-b border-[#262C36] flex items-end pl-6 text-[8px] font-mono text-[#57606A] select-none">
                     <div className="w-20 border-r border-[#262C36] h-full flex items-center pl-1">0</div>
@@ -74,12 +74,12 @@ export function MarketingHero() {
                     </div>
 
                     {/* Drawing Surface Area */}
-                    <div className="flex-1 p-4 bg-[#080B0E] relative min-h-[360px] overflow-hidden">
-                      
+                    <div className="flex-1 p-4 bg-[#080B0E] relative min-h-[310px] overflow-hidden">
+
                       {/* Subtle Snapping Guide lines */}
                       <div className="absolute left-[36px] top-0 bottom-0 w-px border-l border-dashed border-[#388BFD]/30 pointer-events-none" />
                       <div className="absolute right-[36px] top-0 bottom-0 w-px border-r border-dashed border-[#388BFD]/30 pointer-events-none" />
-                      
+
                       {/* Frame Container */}
                       <div className="relative border border-[#388BFD] bg-[#11161D] rounded-xs p-3.5 shadow-inner">
                         {/* Frame Label */}
@@ -112,7 +112,7 @@ export function MarketingHero() {
                           <div className="absolute -top-2.5 right-2 bg-[#388BFD] text-white px-1.5 font-mono text-[8px] uppercase tracking-wider rounded-xs shadow-sm">
                             HERO_CONTAINER · 960×320
                           </div>
-                          
+
                           {/* Resize handles */}
                           <div className="absolute -top-1 -left-1 w-2 h-2 bg-white border border-[#388BFD]" />
                           <div className="absolute -top-1 -right-1 w-2 h-2 bg-white border border-[#388BFD]" />
@@ -152,16 +152,9 @@ export function MarketingHero() {
                       </div>
                       <span className="text-[#388BFD]">React · Tailwind</span>
                     </div>
-                    <pre className="overflow-x-auto text-[9.5px] leading-relaxed text-[#8B949E]">
-                      <code>
-                        <span className="text-[#FF7B72]">export function</span> <span className="text-[#D2A8FF]">HeroContainer</span>() {'{\n'}
-                        {'  '}<span className="text-[#FF7B72]">return</span> (\n
-                        {'    '}<span className="text-[#7EE787]">&lt;section</span> <span className="text-[#79C0FF]">className</span>=<span className="text-[#A5D6FF]">&quot;flex flex-col gap-3 p-6 bg-surface border border-border-default rounded-md&quot;</span><span className="text-[#7EE787]">&gt;</span>\n
-                        {'      '}<span className="text-[#7EE787]">&lt;h1</span> <span className="text-[#79C0FF]">className</span>=<span className="text-[#A5D6FF]">&quot;text-2xl font-bold tracking-tight text-white&quot;</span><span className="text-[#7EE787]">&gt;</span>Draw layouts.<span className="text-[#7EE787]">&lt;/h1&gt;</span>\n
-                        {'      '}<span className="text-[#7EE787]">&lt;button</span> <span className="text-[#79C0FF]">className</span>=<span className="text-[#A5D6FF]">&quot;px-4 py-2 bg-blue-600 text-white rounded-sm&quot;</span><span className="text-[#7EE787]">&gt;</span>Action<span className="text-[#7EE787]">&lt;/button&gt;</span>\n
-                        {'    '}<span className="text-[#7EE787]">&lt;/section&gt;</span>\n
-                        {'  '});\n
-                        {'}'}
+                    <pre className="overflow-x-auto text-xs leading-relaxed text-[#b7c5d8]">
+                      <code><span className="text-[#FF7B72]">export function </span><span className="text-[#D2A8FF]">Hero</span>{'() {\n  return (\n    '}<span className="text-[#7EE787]">&lt;section className=&quot;flex flex-col gap-3 p-6&quot;&gt;</span>
+                        {'\n      <h1>One layout. Five exports.</h1>\n      <button>Start building</button>\n    </section>\n  )\n}'}
                       </code>
                     </pre>
                   </div>

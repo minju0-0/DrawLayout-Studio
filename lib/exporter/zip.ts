@@ -17,7 +17,7 @@ function buildDefaultReadme(
   source: SSEEventMap['done']['source']
 ): string {
   const compiledBy =
-    source === 'llm' ? 'Gemini-based AI compiler' : 'deterministic AST-to-code fallback compiler';
+    source === 'llm' ? 'Gemini compiler' : source === 'cache' ? 'cached compilation' : 'deterministic AST compiler';
   return [
     `# ${projectTitle}`,
     '',

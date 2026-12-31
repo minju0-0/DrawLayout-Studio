@@ -59,8 +59,8 @@ export function CompileDiffView({ previous, current }: CompileDiffViewProps): Re
       <div className="flex items-center justify-between border-b border-border-default bg-surface px-3 py-1.5">
         <span className="text-xs text-text-secondary">
           {changedCount === 0
-            ? 'No files changed since the last compile'
-            : `${changedCount} file${changedCount === 1 ? '' : 's'} changed since the last compile`}
+            ? 'No files changed from baseline'
+            : `${changedCount} file${changedCount === 1 ? '' : 's'} changed from baseline`}
         </span>
       </div>
       <div className="flex items-center gap-1 overflow-x-auto border-b border-border-default bg-surface px-2 py-1.5">

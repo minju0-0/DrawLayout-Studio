@@ -44,6 +44,8 @@ jobs:
         run: npm run validate:compiler
 
       - run: npm run build
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:e2e
 
       - name: Upload failing compiler output (on failure)
         if: failure()

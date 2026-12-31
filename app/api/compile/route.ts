@@ -1,3 +1,4 @@
+import { PayloadTooLarge, readBoundedJson } from '@/lib/validations/request';
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { GoogleGenAI } from '@google/genai';
@@ -112,6 +113,7 @@ async function runLLMCompilation(
       contents: [{ role: 'user', parts: [{ text: userMessage }] }],
       config: {
         systemInstruction,
+        abortSignal: signal,
         responseMimeType: 'application/json',
         temperature: GEMINI_TEMPERATURE,
         maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
@@ -138,7 +140,7 @@ async function runLLMCompilation(
       hash,
       ast,
       target,
-      `Gemini request failed (${(err as Error).message}); using the deterministic fallback compiler.`
+      'Gemini is unavailable. Using the deterministic compiler.'
     );
     return;
   }
@@ -157,17 +159,25 @@ async function runLLMCompilation(
       hash,
       ast,
       target,
-      `Gemini returned an unparseable response (${(err as Error).message}); using the deterministic fallback compiler.`
+      'Gemini output was invalid. Using the deterministic compiler.'
     );
   }
 }
 
+// One warm process only. This is a burst guard, not a distributed billing quota.
+let nextSweep = 0;
 const userRateLimitMap = new Map<string, number[]>();
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 30;
 
 function checkRateLimit(userId: string): boolean {
   const now = Date.now();
+  if (now >= nextSweep) {
+    for (const [id, calls] of userRateLimitMap) {
+      if (now - calls[calls.length - 1] >= RATE_LIMIT_WINDOW_MS) userRateLimitMap.delete(id);
+    }
+    nextSweep = now + RATE_LIMIT_WINDOW_MS;
+  }
   const timestamps = userRateLimitMap.get(userId) ?? [];
   const recent = timestamps.filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
   if (recent.length >= MAX_REQUESTS_PER_WINDOW) {
@@ -193,8 +203,11 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   let rawBody: unknown;
   try {
-    rawBody = await req.json();
-  } catch {
+    rawBody = await readBoundedJson(req);
+  } catch (error) {
+    if (error instanceof PayloadTooLarge) {
+      return NextResponse.json({ error: 'Compilation requests are limited to 1 MiB.' }, { status: 413 });
+    }
     return NextResponse.json({ error: 'Request body must be valid JSON.' }, { status: 400 });
   }
   const parsedRequest = compileRequestSchema.safeParse(rawBody);
@@ -211,7 +224,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
   const ast = astResult.data;
   const target: FrameworkTarget = parsedRequest.data.target ?? ast.metadata.targetFramework;
-  const hash = computeASTHash(ast, target);
+  const hash = [userId, process.env.GEMINI_API_KEY ? GEMINI_MODEL : 'local', computeASTHash(ast, target)].join(':');
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       const writer = new SSEWriter(controller);
