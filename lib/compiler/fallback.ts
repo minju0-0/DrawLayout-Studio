@@ -131,14 +131,15 @@ function cssDeclarationsForNode(node: LayoutASTNode): Array<[string, string]> {
 }
 function sanitizeCSSValue(val: string | number | boolean): string {
   const str = String(val);
-  return str.replace(/[{};]/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  return str.replace(/[{};<>]/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
 function escapeJSString(input: string): string {
   return input
     .replace(/\\/g, '\\\\')
     .replace(/'/g, "\\'")
-    .replace(/"/g, '\\"')
+    .replace(/"/g, '\\x22')
+    .replace(/&/g, '\\x26')
     .replace(/\n/g, '\\n')
     .replace(/\r/g, '\\r')
     .replace(/</g, '\\x3c')
@@ -147,7 +148,7 @@ function escapeJSString(input: string): string {
 
 function sanitizeActionURL(rawUrl: string): string {
   const trimmed = rawUrl.trim();
-  if (/^(?:javascript|data:text\/html):/i.test(trimmed)) {
+  if (/[\u0000-\u001f]/.test(trimmed) || (/^[a-z][\w+.-]*:/i.test(trimmed) && !/^(?:https?|mailto|tel):/i.test(trimmed))) {
     return '#';
   }
   return trimmed;
@@ -164,7 +165,12 @@ function styleOverrideDeclarations(
     if (bindingKeys && typeof value === 'string' && hasPropTokens(value, bindingKeys)) continue;
     const cssKey = key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
     if (!/^[a-z0-9-]+$/.test(cssKey)) continue;
-    decls.push([cssKey, sanitizeCSSValue(value)]);
+    const needsPixels = /^(font-size|border-radius|border-width|letter-spacing|padding|margin|gap)$/;
+    const normalized = typeof value === 'number' && needsPixels.test(cssKey)
+      ? String(value) + 'px'
+      : cssKey === 'font-weight' && value === 'semibold' ? '600'
+      : cssKey === 'font-weight' && value === 'medium' ? '500' : value;
+    decls.push([cssKey, sanitizeCSSValue(normalized)]);
   }
   return decls;
 }
@@ -208,7 +214,9 @@ function escapeHTML(input: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/'/g, '&#39;')
+    .replace(/{/g, '&#123;')
+    .replace(/}/g, '&#125;');
 }
 // ------------------------------------------------------------
 // Freehand ink (Section 9 / Phase 7.7) — decorative overlay only.
@@ -232,7 +240,7 @@ function freehandJSXMarkup(node: LayoutASTNode, className: string): string {
     .map((s) => {
       const d = svgPathFromPoints(s.points);
       if (!d) return '';
-      return `      <path d="${d}" fill="none" stroke="${s.color}" strokeWidth={${s.strokeWidth}} strokeLinecap="round" strokeLinejoin="round" opacity={${freehandOpacity(s)}} />`;
+      return `      <path d="${d}" fill="none" stroke="${escapeHTML(s.color)}" strokeWidth={${s.strokeWidth}} strokeLinecap="round" strokeLinejoin="round" opacity={${freehandOpacity(s)}} />`;
     })
     .filter(Boolean)
     .join('\n');
@@ -247,11 +255,11 @@ function freehandSVGMarkup(node: LayoutASTNode, className: string, indent = ''):
     .map((s) => {
       const d = svgPathFromPoints(s.points);
       if (!d) return '';
-      return `${indent}    <path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.strokeWidth}" stroke-linecap="round" stroke-linejoin="round" opacity="${freehandOpacity(s)}" />`;
+      return `${indent}    <path d="${d}" fill="none" stroke="${escapeHTML(s.color)}" stroke-width="${s.strokeWidth}" stroke-linecap="round" stroke-linejoin="round" opacity="${freehandOpacity(s)}" />`;
     })
     .filter(Boolean)
     .join('\n');
-  return `${indent}<svg class="${className}" ${NODE_ID_ATTR}="${node.id}" style="position:absolute; left:${pos.x}px; top:${pos.y}px; width:${pos.width}px; height:${pos.height}px; pointer-events:none; overflow:visible;" viewBox="0 0 ${pos.width} ${pos.height}" xmlns="http://www.w3.org/2000/svg">
+  return `${indent}<svg class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}" style="position:absolute; left:${pos.x}px; top:${pos.y}px; width:${pos.width}px; height:${pos.height}px; pointer-events:none; overflow:visible;" viewBox="0 0 ${pos.width} ${pos.height}" xmlns="http://www.w3.org/2000/svg">
 ${paths}
 ${indent}</svg>`;
 }
@@ -332,12 +340,17 @@ function jsLiteralForPropValue(type: ExposedProp['type'], value: unknown): strin
     }
   }
 }
+function escapeDart(text: string): string {
+  return text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\$/g, '\\$')
+    .replace(/\n/g, '\\n').replace(/\r/g, '\\r');
+}
+
 function dartLiteralForPropValue(type: ExposedProp['type'], value: unknown): string {
   switch (type) {
     case 'text':
     case 'color': {
       const s = value == null ? '' : String(value);
-      return `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+      return `'${escapeDart(s)}'`;
     }
     case 'boolean':
       return value ? 'true' : 'false';
@@ -431,7 +444,7 @@ function reactStyleAttr(
   const dynamicDecls = keys ? dynamicStyleTokenEntries(node, keys, reactExprFromParts) : [];
   if (staticDecls.length === 0 && dynamicDecls.length === 0 && extraEntries.length === 0) return '';
   const entries = [
-    ...staticDecls.map(([k, v]) => `${toCamelKey(k)}: '${v}'`),
+    ...staticDecls.map(([k, v]) => `${toCamelKey(k)}: '${escapeJSString(v)}'`),
     ...dynamicDecls.map(([k, v]) => `${k}: ${v}`),
     ...extraEntries,
   ];
@@ -491,7 +504,7 @@ function dartExprFromParts(parts: PropTokenPart[]): string {
   return parts
     .map((p) =>
       p.kind === 'text'
-        ? p.value.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\$/g, '\\$')
+        ? escapeDart(p.value)
         : `\${${p.key}}`
     )
     .join('');
@@ -499,7 +512,7 @@ function dartExprFromParts(parts: PropTokenPart[]): string {
 /** Full quoted Dart string literal — static or interpolated. */
 function dartBindableString(raw: string | undefined, keys: ReadonlySet<string>): string {
   const text = raw ?? '';
-  if (!hasPropTokens(text, keys)) return `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  if (!hasPropTokens(text, keys)) return `'${escapeDart(text)}'`;
   return `'${dartExprFromParts(parsePropTokenParts(text, keys))}'`;
 }
 // ---- html-css: no runtime, so definitions are documentation-only and each
@@ -519,8 +532,22 @@ function substituteResolvedTokens(
 function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
   const convention = FRAMEWORK_FILE_CONVENTIONS['html-css'];
   const dir = convention.componentDirectory;
-  const cssBlocks: string[] = [];
+  const cssBlocks: string[] = [
+    '*, *::before, *::after { box-sizing: border-box; }',
+    'body, p { margin: 0; }',
+    'body { font: 16px/1.5 system-ui, sans-serif; }',
+    'button, input { font: inherit; }',
+    'button { border: 0; align-items: center; justify-content: center; }',
+  ];
   const emittedSelectors = new Set<string>();
+  function uniqueClass(base: string, id: string) {
+    if (!emittedSelectors.has(base)) return base;
+    const candidate = base + '-' + stableSuffix(id);
+    let name = candidate;
+    let suffix = 2;
+    while (emittedSelectors.has(name)) name = candidate + '-' + suffix++;
+    return name;
+  }
   const rootVars = tokensToCSSVariables(ast.tokens);
   if (rootVars) cssBlocks.push(rootVars);
   function pushCSSBlock(className: string, decls: Array<[string, string]>): void {
@@ -546,7 +573,7 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
   ): string {
     const startLine = cursor.line;
     const indent = '  '.repeat(depth);
-    const className = `${instancePrefix}-${toKebabCase(node.name)}`;
+    const className = uniqueClass(instancePrefix + "-" + toKebabCase(node.name), node.id);
     let result: string;
     if (node.type === 'freehand') {
       result = freehandSVGMarkup(node, className, indent);
@@ -566,7 +593,7 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
           ? substituteResolvedTokens(String(node.styleProps.alt), values, keys)
           : node.name;
         const src = node.styleProps?.src ? substituteResolvedTokens(String(node.styleProps.src), values, keys) : '';
-        result = `${indent}<img class="${className}" ${NODE_ID_ATTR}="${node.id}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" />`;
+        result = `${indent}<img class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" />`;
       } else if (node.type === 'input') {
         const inputType = escapeHTML(String(node.styleProps?.inputType || 'text'));
         const placeholder = substituteResolvedTokens(
@@ -577,7 +604,7 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
         const defVal = substituteResolvedTokens(String(node.styleProps?.defaultValue || ''), values, keys);
         const disabled = node.styleProps?.disabled ? ' disabled' : '';
         const required = node.styleProps?.required ? ' required' : '';
-        result = `${indent}<input class="${className}" ${NODE_ID_ATTR}="${node.id}" type="${inputType}" placeholder="${escapeHTML(placeholder)}" value="${escapeHTML(defVal)}"${disabled}${required} />`;
+        result = `${indent}<input class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}" type="${inputType}" placeholder="${escapeHTML(placeholder)}" value="${escapeHTML(defVal)}"${disabled}${required} />`;
       } else if (node.type === 'button') {
         const content = substituteResolvedTokens(node.textContent || 'Button', values, keys);
         const disabled = node.styleProps?.disabled ? ' disabled' : '';
@@ -588,12 +615,12 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
         } else if (node.styleProps?.actionType === 'alert' && node.styleProps?.actionMessage) {
           actionAttr = ` onclick="alert('${escapeJSString(String(node.styleProps.actionMessage))}')"`;
         }
-        result = `${indent}<button class="${className}" ${NODE_ID_ATTR}="${node.id}" type="button"${actionAttr}${disabled}>${escapeHTML(content)}</button>`;
+        result = `${indent}<button class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}" type="button"${actionAttr}${disabled}>${escapeHTML(content)}</button>`;
       } else if (isLeafNode(node)) {
         const content = substituteResolvedTokens(node.textContent, values, keys);
-        result = `${indent}<${tag} class="${className}" ${NODE_ID_ATTR}="${node.id}">${escapeHTML(content)}</${tag}>`;
+        result = `${indent}<${tag} class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}">${escapeHTML(content)}</${tag}>`;
       } else {
-        advanceCursor(cursor, `${indent}<${tag} class="${className}" ${NODE_ID_ATTR}="${node.id}">\n`);
+        advanceCursor(cursor, `${indent}<${tag} class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}">\n`);
         const childNodes = node.children ?? [];
         const childStrings = childNodes.map((child, i) => {
           const s = renderResolvedInstance(
@@ -610,7 +637,7 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
           return s;
         });
         const children = childStrings.join('\n');
-        result = `${indent}<${tag} class="${className}" ${NODE_ID_ATTR}="${node.id}">\n${children}\n${indent}</${tag}>`;
+        result = `${indent}<${tag} class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}">\n${children}\n${indent}</${tag}>`;
       }
     }
     cursor.line = startLine + countNewlines(result);
@@ -629,7 +656,7 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
         for (const { key, value } of resolvedInstanceProps(targetDef, node.propOverrides)) {
           values[key] = value == null ? '' : String(value);
         }
-        const instancePrefix = `${toKebabCase(node.name || targetDef.name)}-${node.id.slice(0, 6)}`;
+        const instancePrefix = `${toKebabCase(node.name || targetDef.name)}-${toKebabCase(node.id.slice(0, 6))}`;
         const commentLine = `${indent}<!-- component: ${escapeHTML(targetDef.name)} -->\n`;
         advanceCursor(cursor, commentLine);
         const markup = renderResolvedInstance(
@@ -649,7 +676,7 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
         result = `${indent}<!-- unresolved component instance: ${escapeHTML(String(node.instanceOf ?? ''))} -->`;
       }
     } else {
-      const className = toKebabCase(node.name);
+      const className = uniqueClass(toKebabCase(node.name), node.id);
       if (node.type === 'freehand') {
         result = freehandSVGMarkup(node, className, indent);
       } else {
@@ -661,7 +688,7 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
         if (node.type === 'image') {
           const alt = node.styleProps?.alt ? String(node.styleProps.alt) : node.name;
           const src = node.styleProps?.src ? String(node.styleProps.src) : '';
-          result = `${indent}<img class="${className}" ${NODE_ID_ATTR}="${node.id}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" />`;
+          result = `${indent}<img class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" />`;
         } else if (node.type === 'input') {
           const inputType = escapeHTML(String(node.styleProps?.inputType || 'text'));
           const placeholder = escapeHTML(
@@ -670,7 +697,7 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
           const defVal = escapeHTML(String(node.styleProps?.defaultValue || ''));
           const disabled = node.styleProps?.disabled ? ' disabled' : '';
           const required = node.styleProps?.required ? ' required' : '';
-          result = `${indent}<input class="${className}" ${NODE_ID_ATTR}="${node.id}" type="${inputType}" placeholder="${placeholder}" value="${defVal}"${disabled}${required} />`;
+          result = `${indent}<input class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}" type="${inputType}" placeholder="${placeholder}" value="${defVal}"${disabled}${required} />`;
         } else if (node.type === 'button') {
           const content = node.textContent ? escapeHTML(node.textContent) : 'Button';
           const disabled = node.styleProps?.disabled ? ' disabled' : '';
@@ -681,12 +708,12 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
           } else if (node.styleProps?.actionType === 'alert' && node.styleProps?.actionMessage) {
             actionAttr = ` onclick="alert('${escapeJSString(String(node.styleProps.actionMessage))}')"`;
           }
-          result = `${indent}<button class="${className}" ${NODE_ID_ATTR}="${node.id}" type="button"${actionAttr}${disabled}>${content}</button>`;
+          result = `${indent}<button class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}" type="button"${actionAttr}${disabled}>${content}</button>`;
         } else if (isLeafNode(node)) {
           const content = node.textContent ? escapeHTML(node.textContent) : '';
-          result = `${indent}<${tag} class="${className}" ${NODE_ID_ATTR}="${node.id}">${content}</${tag}>`;
+          result = `${indent}<${tag} class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}">${content}</${tag}>`;
         } else {
-          advanceCursor(cursor, `${indent}<${tag} class="${className}" ${NODE_ID_ATTR}="${node.id}">\n`);
+          advanceCursor(cursor, `${indent}<${tag} class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}">\n`);
           const childNodes = node.children ?? [];
           const childStrings = childNodes.map((child, i) => {
             const s = renderNode(child, depth + 1, cursor, ranges);
@@ -694,7 +721,7 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
             return s;
           });
           const children = childStrings.join('\n');
-          result = `${indent}<${tag} class="${className}" ${NODE_ID_ATTR}="${node.id}">\n${children}\n${indent}</${tag}>`;
+          result = `${indent}<${tag} class="${className}" ${NODE_ID_ATTR}="${escapeHTML(node.id)}">\n${children}\n${indent}</${tag}>`;
         }
       }
     }
@@ -724,7 +751,7 @@ function generateHTMLCSS(ast: LayoutASTDocument): CompilerLLMOutput {
     entryFile: convention.rootFileName,
     files: [
       { path: convention.rootFileName, content: html, nodeLineRanges: htmlRanges },
-      { path: `${convention.componentDirectory}/styles.css`, content: css },
+      { path: 'styles.css', content: css },
     ],
   };
 }
@@ -1378,9 +1405,7 @@ function generateVueSFC(ast: LayoutASTDocument): CompilerLLMOutput {
       .join(', ');
     const scriptDefine =
       definition.exposedProps.length > 0
-        ? `const { ${definition.exposedProps
-            .map((p) => p.key)
-            .join(', ')} } = withDefaults(defineProps<Props>(), { ${defaultsObj} });`
+        ? `withDefaults(defineProps<Props>(), { ${defaultsObj} });`
         : '';
     const importLines = Array.from(imports)
       .map((name) => `import ${name} from './${name}.vue';`)
@@ -1571,13 +1596,13 @@ function generateFlutter(ast: LayoutASTDocument): CompilerLLMOutput {
           const hex = token.value.replace('#', '').padStart(6, '0');
           fields.push(`  static const Color ${fieldName} = Color(0xFF${hex.toUpperCase()});`);
         } else {
-          fields.push(`  static const String ${fieldName} = '${token.value}';`);
+          fields.push(`  static const String ${fieldName} = '${escapeDart(token.value)}';`);
         }
       }
     }
     files.push({
       path: 'lib/theme/generated_tokens.dart',
-      content: `import 'package:flutter/material.dart';
+      content: `import 'package:flutter/widgets.dart';
 class GeneratedTokens {
 ${fields.join('\n')}
 }
@@ -1596,10 +1621,10 @@ ${fields.join('\n')}
     const paintCalls = strokes
       .map((s, i) => {
         if (s.points.length < 4) return '';
-        const moveTo = `p.moveTo(${s.points[0]}, ${s.points[1]});`;
+        const moveTo = `moveTo(${s.points[0]}, ${s.points[1]});`;
         const lineTos: string[] = [];
         for (let j = 2; j + 1 < s.points.length; j += 2) {
-          lineTos.push(`p.lineTo(${s.points[j]}, ${s.points[j + 1]});`);
+          lineTos.push(`lineTo(${s.points[j]}, ${s.points[j + 1]});`);
         }
         const hex = s.color.replace('#', '').padStart(6, '0');
         return `    final path${i} = Path();
@@ -1608,7 +1633,7 @@ ${fields.join('\n')}
     canvas.drawPath(
       path${i},
       Paint()
-        ..color = const Color(0xFF${hex.toUpperCase()}).withOpacity(${freehandOpacity(s)})
+        ..color = const Color(0xFF${hex.toUpperCase()}).withValues(alpha: ${freehandOpacity(s)})
         ..style = PaintingStyle.stroke
         ..strokeWidth = ${s.strokeWidth}
         ..strokeCap = StrokeCap.round
@@ -1617,7 +1642,7 @@ ${fields.join('\n')}
       })
       .filter(Boolean)
       .join('\n');
-    const freehandContent = `import 'package:flutter/material.dart';
+    const freehandContent = `import 'package:flutter/widgets.dart';
 class ${className} extends StatelessWidget {
   const ${className}({super.key});
   @override
@@ -1879,13 +1904,13 @@ ${fields ? fields + '\n' : ''}  @override
         const args = resolvedInstanceProps(targetDef, node.propOverrides)
           .map(({ key, type, value }) => `${key}: ${dartLiteralForPropValue(type, value)}`)
           .join(', ');
-        const instanceContent = `import 'package:flutter/material.dart';
-import 'symbols/${toKebabCase(compName)}.dart';
+        const instanceContent = `import 'package:flutter/widgets.dart';
+import '../symbols/${toKebabCase(compName)}.dart' as symbol;
 class ${instanceClassName} extends StatelessWidget {
   const ${instanceClassName}({super.key});
   @override
   Widget build(BuildContext context) {
-    return ${wrapFlutterInstanceSizing(node, targetDef, `${compName}(${args})`)};
+    return ${wrapFlutterInstanceSizing(node, targetDef, `symbol.${compName}(${args})`)};
   }
 }
 `;
@@ -1905,15 +1930,15 @@ class ${instanceClassName} extends StatelessWidget {
     let coreWidget: string;
     if (node.type === 'image') {
       const src = node.styleProps?.src ? String(node.styleProps.src) : '';
-      coreWidget = `Image.network(\n      '${src}',\n      fit: BoxFit.cover,\n    )`;
+      coreWidget = `Image.network(\n      '${escapeDart(src)}',\n      fit: BoxFit.cover,\n    )`;
     } else if (node.type === 'input') {
-      const placeholder = resolveInputPlaceholder(node).replace(/'/g, "\\'");
+      const placeholder = escapeDart(resolveInputPlaceholder(node));
       coreWidget = `TextField(\n      decoration: const InputDecoration(hintText: '${placeholder}'),\n    )`;
     } else if (node.type === 'button') {
-      const label = (node.textContent ?? '').replace(/'/g, "\\'");
+      const label = escapeDart(node.textContent ?? '');
       coreWidget = `ElevatedButton(\n      onPressed: () {},\n      child: const Text('${label}'),\n    )`;
     } else if (isLeafNode(node)) {
-      const text = (node.textContent ?? '').replace(/'/g, "\\'");
+      const text = escapeDart(node.textContent ?? '');
       coreWidget = `Text('${text}')`;
     } else {
       const children = node.children ?? [];
@@ -1922,25 +1947,25 @@ class ${instanceClassName} extends StatelessWidget {
       const gap = layoutProps.gap ?? 0;
       const childWidgetNames = children.map((child) => renderNode(child));
       const childInstances = childWidgetNames.map((name, i) =>
-        wrapChild(`const ${name}()`, gap, i === children.length - 1, isRow)
+        wrapChild(`const ${name}()`, isGrid ? 0 : gap, i === children.length - 1, isRow)
       );
       let inner: string;
       if (isGrid) {
-        inner = `GridView.count(\n      crossAxisCount: ${layoutProps.gridCols ?? 2},\n      shrinkWrap: true,\n      mainAxisSpacing: ${gap},\n      crossAxisSpacing: ${gap},\n      children: [\n        ${childInstances.join(',\n        ')},\n      ],\n    )`;
+        inner = `GridView.count(\n      crossAxisCount: ${layoutProps.gridCols ?? 2},\n      shrinkWrap: true,\n      mainAxisSpacing: ${gap},\n      crossAxisSpacing: ${gap},\n      children: [\n        ${childInstances.join(',\n        ')}${childInstances.length ? ',' : ''}\n      ],\n    )`;
       } else {
         const flexWidget = isRow ? 'Row' : 'Column';
         const mainAxis = layoutProps.alignment ? FLUTTER_MAIN_AXIS[layoutProps.alignment] : 'MainAxisAlignment.start';
         const crossAxis = layoutProps.crossAlignment
           ? FLUTTER_CROSS_AXIS[layoutProps.crossAlignment]
           : 'CrossAxisAlignment.start';
-        inner = `${flexWidget}(\n      mainAxisAlignment: ${mainAxis},\n      crossAxisAlignment: ${crossAxis},\n      children: [\n        ${childInstances.join(',\n        ')},\n      ],\n    )`;
+        inner = `${flexWidget}(\n      mainAxisAlignment: ${mainAxis},\n      crossAxisAlignment: ${crossAxis},\n      children: [\n        ${childInstances.join(',\n        ')}${childInstances.length ? ',' : ''}\n      ],\n    )`;
       }
       const padding = edgeInsetsFor(layoutProps.padding);
       coreWidget = padding ? `Padding(\n      padding: ${padding},\n      child: ${inner},\n    )` : inner;
       const importLines = Array.from(new Set(childWidgetNames))
         .map((name) => `import '${toKebabCase(name)}.dart';`)
         .join('\n');
-      const containerContent = `import 'package:flutter/material.dart';
+      const containerContent = `import 'package:flutter/widgets.dart';
 ${importLines ? importLines + '\n' : ''}
 class ${className} extends StatelessWidget {
   const ${className}({super.key});
@@ -1959,7 +1984,8 @@ class ${className} extends StatelessWidget {
     }
     const margin = edgeInsetsFor(layoutProps.margin);
     const wrapped = margin ? `Padding(\n      padding: ${margin},\n      child: ${coreWidget},\n    )` : coreWidget;
-    const leafContent = `import 'package:flutter/material.dart';
+    const library = node.type === 'button' || node.type === 'input' ? 'material' : 'widgets';
+    const leafContent = `import 'package:flutter/${library}.dart';
 class ${className} extends StatelessWidget {
   const ${className}({super.key});
   @override

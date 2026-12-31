@@ -18,5 +18,6 @@ export default defineConfig({
     ],
     passWithNoTests: false,
     restoreMocks: true,
+    unstubEnvs: true,
   },
 });

@@ -1,0 +1,4750 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`deep-nesting > matches the complete flutter export 1`] = `
+{
+  "entryFile": "lib/widgets/generated/layout.dart",
+  "files": [
+    {
+      "content": "import 'package:flutter/widgets.dart';
+class Leaf987982 extends StatelessWidget {
+  const Leaf987982({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Text('Deep leaf');
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 9,
+          "nodeId": "leaf",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/leaf987982.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'leaf987982.dart';
+
+class Level1Be0e10 extends StatelessWidget {
+  const Level1Be0e10({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(4),
+      child: Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Leaf987982(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 20,
+          "nodeId": "level-1",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/level1-be0e10.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'level1-be0e10.dart';
+
+class Level26c0cbe extends StatelessWidget {
+  const Level26c0cbe({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(4),
+      child: Row(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Level1Be0e10(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 20,
+          "nodeId": "level-2",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/level26c0cbe.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'level26c0cbe.dart';
+
+class Level33f0400 extends StatelessWidget {
+  const Level33f0400({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(4),
+      child: Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Level26c0cbe(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 20,
+          "nodeId": "level-3",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/level33f0400.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'level33f0400.dart';
+
+class Level43466fb extends StatelessWidget {
+  const Level43466fb({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(4),
+      child: Row(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Level33f0400(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 20,
+          "nodeId": "level-4",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/level43466fb.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'level43466fb.dart';
+
+class Layout extends StatelessWidget {
+  const Layout({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(4),
+      child: Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Level43466fb(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 20,
+          "nodeId": "level-5",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/layout.dart",
+    },
+  ],
+}
+`;
+
+exports[`deep-nesting > matches the complete html-css export 1`] = `
+{
+  "entryFile": "index.html",
+  "files": [
+    {
+      "content": "<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Nesting</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div class="level5" data-drawlayout-node-id="level-5">
+      <div class="level4" data-drawlayout-node-id="level-4">
+        <div class="level3" data-drawlayout-node-id="level-3">
+          <div class="level2" data-drawlayout-node-id="level-2">
+            <div class="level1" data-drawlayout-node-id="level-1">
+              <p class="leaf" data-drawlayout-node-id="leaf">Deep leaf</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+</body>
+</html>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 15,
+          "nodeId": "leaf",
+          "startLine": 15,
+        },
+        {
+          "endLine": 16,
+          "nodeId": "level-1",
+          "startLine": 14,
+        },
+        {
+          "endLine": 17,
+          "nodeId": "level-2",
+          "startLine": 13,
+        },
+        {
+          "endLine": 18,
+          "nodeId": "level-3",
+          "startLine": 12,
+        },
+        {
+          "endLine": 19,
+          "nodeId": "level-4",
+          "startLine": 11,
+        },
+        {
+          "endLine": 20,
+          "nodeId": "level-5",
+          "startLine": 10,
+        },
+      ],
+      "path": "index.html",
+    },
+    {
+      "content": "*, *::before, *::after { box-sizing: border-box; }
+
+body, p { margin: 0; }
+
+body { font: 16px/1.5 system-ui, sans-serif; }
+
+button, input { font: inherit; }
+
+button { border: 0; align-items: center; justify-content: center; }
+
+.level5 {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+
+.level4 {
+  display: flex;
+  flex-direction: row;
+  padding: 4px;
+}
+
+.level3 {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+
+.level2 {
+  display: flex;
+  flex-direction: row;
+  padding: 4px;
+}
+
+.level1 {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+
+.leaf {
+  display: block;
+}
+",
+      "path": "styles.css",
+    },
+  ],
+}
+`;
+
+exports[`deep-nesting > matches the complete react-css-modules export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+",
+      "path": "components/generated/Layout.module.css",
+    },
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: row;
+  padding: 4px;
+}
+",
+      "path": "components/generated/Level43466fb.module.css",
+    },
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+",
+      "path": "components/generated/Level33f0400.module.css",
+    },
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: row;
+  padding: 4px;
+}
+",
+      "path": "components/generated/Level26c0cbe.module.css",
+    },
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+",
+      "path": "components/generated/Level1Be0e10.module.css",
+    },
+    {
+      "content": ".root {
+  display: block;
+}
+",
+      "path": "components/generated/Leaf987982.module.css",
+    },
+    {
+      "content": "import styles from './Leaf987982.module.css';
+export interface Leaf987982Props {}
+export default function Leaf987982(_props: Leaf987982Props) {
+  return (
+    <p className={styles.root}>Deep leaf</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "leaf",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Leaf987982.tsx",
+    },
+    {
+      "content": "import Leaf987982 from './Leaf987982';
+import styles from './Level1Be0e10.module.css';
+export interface Level1Be0e10Props {}
+export default function Level1Be0e10(_props: Level1Be0e10Props) {
+  return (
+    <div className={styles.root}>
+      <Leaf987982 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "level-1",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Level1Be0e10.tsx",
+    },
+    {
+      "content": "import Level1Be0e10 from './Level1Be0e10';
+import styles from './Level26c0cbe.module.css';
+export interface Level26c0cbeProps {}
+export default function Level26c0cbe(_props: Level26c0cbeProps) {
+  return (
+    <div className={styles.root}>
+      <Level1Be0e10 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "level-2",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Level26c0cbe.tsx",
+    },
+    {
+      "content": "import Level26c0cbe from './Level26c0cbe';
+import styles from './Level33f0400.module.css';
+export interface Level33f0400Props {}
+export default function Level33f0400(_props: Level33f0400Props) {
+  return (
+    <div className={styles.root}>
+      <Level26c0cbe />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "level-3",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Level33f0400.tsx",
+    },
+    {
+      "content": "import Level33f0400 from './Level33f0400';
+import styles from './Level43466fb.module.css';
+export interface Level43466fbProps {}
+export default function Level43466fb(_props: Level43466fbProps) {
+  return (
+    <div className={styles.root}>
+      <Level33f0400 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "level-4",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Level43466fb.tsx",
+    },
+    {
+      "content": "import Level43466fb from './Level43466fb';
+import styles from './Layout.module.css';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className={styles.root}>
+      <Level43466fb />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "level-5",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`deep-nesting > matches the complete react-tailwind export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": "export interface Leaf987982Props {}
+export default function Leaf987982(_props: Leaf987982Props) {
+  return (
+    <p className="block">Deep leaf</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "leaf",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Leaf987982.tsx",
+    },
+    {
+      "content": "import Leaf987982 from './Leaf987982';
+export interface Level1Be0e10Props {}
+export default function Level1Be0e10(_props: Level1Be0e10Props) {
+  return (
+    <div className="flex flex-col p-[4px]">
+      <Leaf987982 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "level-1",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Level1Be0e10.tsx",
+    },
+    {
+      "content": "import Level1Be0e10 from './Level1Be0e10';
+export interface Level26c0cbeProps {}
+export default function Level26c0cbe(_props: Level26c0cbeProps) {
+  return (
+    <div className="flex flex-row p-[4px]">
+      <Level1Be0e10 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "level-2",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Level26c0cbe.tsx",
+    },
+    {
+      "content": "import Level26c0cbe from './Level26c0cbe';
+export interface Level33f0400Props {}
+export default function Level33f0400(_props: Level33f0400Props) {
+  return (
+    <div className="flex flex-col p-[4px]">
+      <Level26c0cbe />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "level-3",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Level33f0400.tsx",
+    },
+    {
+      "content": "import Level33f0400 from './Level33f0400';
+export interface Level43466fbProps {}
+export default function Level43466fb(_props: Level43466fbProps) {
+  return (
+    <div className="flex flex-row p-[4px]">
+      <Level33f0400 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "level-4",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Level43466fb.tsx",
+    },
+    {
+      "content": "import Level43466fb from './Level43466fb';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className="flex flex-col p-[4px]">
+      <Level43466fb />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "level-5",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`deep-nesting > matches the complete vue-sfc export 1`] = `
+{
+  "entryFile": "components/generated/Layout.vue",
+  "files": [
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <p class="root">Deep leaf</p>
+</template>
+<style scoped>
+.root {
+  display: block;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "leaf",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Leaf987982.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import Leaf987982 from './Leaf987982.vue';
+</script>
+<template>
+  <div class="root">
+    <Leaf987982 />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 16,
+          "nodeId": "level-1",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Level1Be0e10.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import Level1Be0e10 from './Level1Be0e10.vue';
+</script>
+<template>
+  <div class="root">
+    <Level1Be0e10 />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: row;
+  padding: 4px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 16,
+          "nodeId": "level-2",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Level26c0cbe.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import Level26c0cbe from './Level26c0cbe.vue';
+</script>
+<template>
+  <div class="root">
+    <Level26c0cbe />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 16,
+          "nodeId": "level-3",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Level33f0400.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import Level33f0400 from './Level33f0400.vue';
+</script>
+<template>
+  <div class="root">
+    <Level33f0400 />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: row;
+  padding: 4px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 16,
+          "nodeId": "level-4",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Level43466fb.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import Level43466fb from './Level43466fb.vue';
+</script>
+<template>
+  <div class="root">
+    <Level43466fb />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 16,
+          "nodeId": "level-5",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.vue",
+    },
+  ],
+}
+`;
+
+exports[`freehand-overlay > matches the complete flutter export 1`] = `
+{
+  "entryFile": "lib/widgets/generated/layout.dart",
+  "files": [
+    {
+      "content": "import 'package:flutter/widgets.dart';
+class CardText8975a3 extends StatelessWidget {
+  const CardText8975a3({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Text('Review this');
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 9,
+          "nodeId": "card-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/card-text8975a3.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'card-text8975a3.dart';
+
+class AnnotatedCard2ab059 extends StatelessWidget {
+  const AnnotatedCard2ab059({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(12),
+      child: Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const CardText8975a3(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 20,
+          "nodeId": "card",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/annotated-card2ab059.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+class InkEc437a extends StatelessWidget {
+  const InkEc437a({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 80,
+      height: 30,
+      child: CustomPaint(
+        painter: _InkEc437aPainter(),
+        size: const Size(80, 30),
+      ),
+    );
+  }
+}
+class _InkEc437aPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path0 = Path();
+    path0.moveTo(0, 0);
+    path0.lineTo(40, 20);
+    path0.lineTo(80, 0);
+    canvas.drawPath(
+      path0,
+      Paint()
+        ..color = const Color(0xFFF97316).withValues(alpha: 1)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    final path1 = Path();
+    path1.moveTo(0, 25);
+    path1.lineTo(80, 25);
+    canvas.drawPath(
+      path1,
+      Paint()
+        ..color = const Color(0xFFFACC15).withValues(alpha: 0.4)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 48,
+          "nodeId": "ink",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/ink-ec437a.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'annotated-card2ab059.dart';
+import 'ink-ec437a.dart';
+
+class Layout extends StatelessWidget {
+  const Layout({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const AnnotatedCard2ab059(),
+        const InkEc437a(),
+      ],
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 19,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/layout.dart",
+    },
+  ],
+}
+`;
+
+exports[`freehand-overlay > matches the complete html-css export 1`] = `
+{
+  "entryFile": "index.html",
+  "files": [
+    {
+      "content": "<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Freehand Overlay</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div class="annotated-board" data-drawlayout-node-id="root">
+      <article class="annotated-card" data-drawlayout-node-id="card">
+        <p class="card-text" data-drawlayout-node-id="card-text">Review this</p>
+      </article>
+      <svg class="ink" data-drawlayout-node-id="ink" style="position:absolute; left:40px; top:10px; width:80px; height:30px; pointer-events:none; overflow:visible;" viewBox="0 0 80 30" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 0 0 L 40 20 L 80 0" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1" />
+          <path d="M 0 25 L 80 25" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.4" />
+      </svg>
+    </div>
+</body>
+</html>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 12,
+          "nodeId": "card-text",
+          "startLine": 12,
+        },
+        {
+          "endLine": 13,
+          "nodeId": "card",
+          "startLine": 11,
+        },
+        {
+          "endLine": 17,
+          "nodeId": "ink",
+          "startLine": 14,
+        },
+        {
+          "endLine": 18,
+          "nodeId": "root",
+          "startLine": 10,
+        },
+      ],
+      "path": "index.html",
+    },
+    {
+      "content": "*, *::before, *::after { box-sizing: border-box; }
+
+body, p { margin: 0; }
+
+body { font: 16px/1.5 system-ui, sans-serif; }
+
+button, input { font: inherit; }
+
+button { border: 0; align-items: center; justify-content: center; }
+
+.annotated-board {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.annotated-card {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  width: 200px;
+  height: 120px;
+}
+
+.card-text {
+  display: block;
+}
+",
+      "path": "styles.css",
+    },
+  ],
+}
+`;
+
+exports[`freehand-overlay > matches the complete react-css-modules export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+",
+      "path": "components/generated/Layout.module.css",
+    },
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  width: 200px;
+  height: 120px;
+}
+",
+      "path": "components/generated/AnnotatedCard2ab059.module.css",
+    },
+    {
+      "content": ".root {
+  display: block;
+}
+",
+      "path": "components/generated/CardText8975a3.module.css",
+    },
+    {
+      "content": "import styles from './CardText8975a3.module.css';
+export interface CardText8975a3Props {}
+export default function CardText8975a3(_props: CardText8975a3Props) {
+  return (
+    <p className={styles.root}>Review this</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "card-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/CardText8975a3.tsx",
+    },
+    {
+      "content": "import CardText8975a3 from './CardText8975a3';
+import styles from './AnnotatedCard2ab059.module.css';
+export interface AnnotatedCard2ab059Props {}
+export default function AnnotatedCard2ab059(_props: AnnotatedCard2ab059Props) {
+  return (
+    <div className={styles.root}>
+      <CardText8975a3 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "card",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/AnnotatedCard2ab059.tsx",
+    },
+    {
+      "content": "export interface InkEc437aProps {}
+export default function InkEc437a(_props: InkEc437aProps) {
+  return (
+    <svg className="freehand-ink" style={{ position: 'absolute', left: 40, top: 10, width: 80, height: 30, pointerEvents: 'none', overflow: 'visible' }} viewBox="0 0 80 30">
+      <path d="M 0 0 L 40 20 L 80 0" fill="none" stroke="#f97316" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" opacity={1} />
+      <path d="M 0 25 L 80 25" fill="none" stroke="#facc15" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" opacity={0.4} />
+    </svg>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "ink",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/InkEc437a.tsx",
+    },
+    {
+      "content": "import AnnotatedCard2ab059 from './AnnotatedCard2ab059';
+import InkEc437a from './InkEc437a';
+import styles from './Layout.module.css';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className={styles.root}>
+      <AnnotatedCard2ab059 />
+      <InkEc437a />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 13,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`freehand-overlay > matches the complete react-tailwind export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": "export interface CardText8975a3Props {}
+export default function CardText8975a3(_props: CardText8975a3Props) {
+  return (
+    <p className="block">Review this</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "card-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/CardText8975a3.tsx",
+    },
+    {
+      "content": "import CardText8975a3 from './CardText8975a3';
+export interface AnnotatedCard2ab059Props {}
+export default function AnnotatedCard2ab059(_props: AnnotatedCard2ab059Props) {
+  return (
+    <div className="flex flex-col p-[12px] w-[200px] h-[120px]">
+      <CardText8975a3 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "card",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/AnnotatedCard2ab059.tsx",
+    },
+    {
+      "content": "export interface InkEc437aProps {}
+export default function InkEc437a(_props: InkEc437aProps) {
+  return (
+    <svg className="freehand-ink" style={{ position: 'absolute', left: 40, top: 10, width: 80, height: 30, pointerEvents: 'none', overflow: 'visible' }} viewBox="0 0 80 30">
+      <path d="M 0 0 L 40 20 L 80 0" fill="none" stroke="#f97316" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" opacity={1} />
+      <path d="M 0 25 L 80 25" fill="none" stroke="#facc15" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" opacity={0.4} />
+    </svg>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "ink",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/InkEc437a.tsx",
+    },
+    {
+      "content": "import AnnotatedCard2ab059 from './AnnotatedCard2ab059';
+import InkEc437a from './InkEc437a';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className="flex flex-col w-full h-full relative">
+      <AnnotatedCard2ab059 />
+      <InkEc437a />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 12,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`freehand-overlay > matches the complete vue-sfc export 1`] = `
+{
+  "entryFile": "components/generated/Layout.vue",
+  "files": [
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <p class="root">Review this</p>
+</template>
+<style scoped>
+.root {
+  display: block;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "card-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/CardText8975a3.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import CardText8975a3 from './CardText8975a3.vue';
+</script>
+<template>
+  <div class="root">
+    <CardText8975a3 />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  width: 200px;
+  height: 120px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 18,
+          "nodeId": "card",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/AnnotatedCard2ab059.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <svg class="freehand-ink" data-drawlayout-node-id="ink" style="position:absolute; left:40px; top:10px; width:80px; height:30px; pointer-events:none; overflow:visible;" viewBox="0 0 80 30" xmlns="http://www.w3.org/2000/svg">
+    <path d="M 0 0 L 40 20 L 80 0" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1" />
+    <path d="M 0 25 L 80 25" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.4" />
+</svg>
+</template>
+<style scoped>
+.freehand-ink {
+  pointer-events: none;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 14,
+          "nodeId": "ink",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/InkEc437a.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import AnnotatedCard2ab059 from './AnnotatedCard2ab059.vue';
+import InkEc437a from './InkEc437a.vue';
+</script>
+<template>
+  <div class="root">
+    <AnnotatedCard2ab059 />
+    <InkEc437a />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 20,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.vue",
+    },
+  ],
+}
+`;
+
+exports[`grid-with-tokens > matches the complete flutter export 1`] = `
+{
+  "entryFile": "lib/widgets/generated/layout.dart",
+  "files": [
+    {
+      "content": "import 'package:flutter/widgets.dart';
+class GeneratedTokens {
+  static const Color colorPrimary = Color(0xFF3B82F6);
+  static const String spacingMd = '16px';
+  static const String typographyBody = '14px/1.5 Inter, sans-serif';
+}
+",
+      "path": "lib/theme/generated_tokens.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+class CardText3466a9 extends StatelessWidget {
+  const CardText3466a9({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Text('One');
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 9,
+          "nodeId": "card-1-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/card-text3466a9.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'card-text3466a9.dart';
+
+class Card95711c extends StatelessWidget {
+  const Card95711c({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(12),
+      child: Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const CardText3466a9(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 20,
+          "nodeId": "card-1",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/card95711c.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+class CardText4344b6 extends StatelessWidget {
+  const CardText4344b6({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Text('Two');
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 9,
+          "nodeId": "card-2-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/card-text4344b6.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'card-text4344b6.dart';
+
+class Card69c509 extends StatelessWidget {
+  const Card69c509({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(12),
+      child: Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const CardText4344b6(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 20,
+          "nodeId": "card-2",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/card69c509.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+class CardText992a0b extends StatelessWidget {
+  const CardText992a0b({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Text('Three');
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 9,
+          "nodeId": "card-3-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/card-text992a0b.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'card-text992a0b.dart';
+
+class Card93674b extends StatelessWidget {
+  const Card93674b({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(12),
+      child: Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const CardText992a0b(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 20,
+          "nodeId": "card-3",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/card93674b.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'card95711c.dart';
+import 'card69c509.dart';
+import 'card93674b.dart';
+
+class Layout extends StatelessWidget {
+  const Layout({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(24),
+      child: GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      mainAxisSpacing: 16,
+      crossAxisSpacing: 16,
+      children: [
+        const Card95711c(),
+        const Card69c509(),
+        const Card93674b(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 26,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/layout.dart",
+    },
+  ],
+}
+`;
+
+exports[`grid-with-tokens > matches the complete html-css export 1`] = `
+{
+  "entryFile": "index.html",
+  "files": [
+    {
+      "content": "<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grid With Tokens</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div class="card-grid" data-drawlayout-node-id="root">
+      <article class="card" data-drawlayout-node-id="card-1">
+        <p class="card-text" data-drawlayout-node-id="card-1-text">One</p>
+      </article>
+      <article class="card-69c509" data-drawlayout-node-id="card-2">
+        <p class="card-text-4344b6" data-drawlayout-node-id="card-2-text">Two</p>
+      </article>
+      <article class="card-93674b" data-drawlayout-node-id="card-3">
+        <p class="card-text-992a0b" data-drawlayout-node-id="card-3-text">Three</p>
+      </article>
+    </div>
+</body>
+</html>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 12,
+          "nodeId": "card-1-text",
+          "startLine": 12,
+        },
+        {
+          "endLine": 13,
+          "nodeId": "card-1",
+          "startLine": 11,
+        },
+        {
+          "endLine": 15,
+          "nodeId": "card-2-text",
+          "startLine": 15,
+        },
+        {
+          "endLine": 16,
+          "nodeId": "card-2",
+          "startLine": 14,
+        },
+        {
+          "endLine": 18,
+          "nodeId": "card-3-text",
+          "startLine": 18,
+        },
+        {
+          "endLine": 19,
+          "nodeId": "card-3",
+          "startLine": 17,
+        },
+        {
+          "endLine": 20,
+          "nodeId": "root",
+          "startLine": 10,
+        },
+      ],
+      "path": "index.html",
+    },
+    {
+      "content": "*, *::before, *::after { box-sizing: border-box; }
+
+body, p { margin: 0; }
+
+body { font: 16px/1.5 system-ui, sans-serif; }
+
+button, input { font: inherit; }
+
+button { border: 0; align-items: center; justify-content: center; }
+
+:root {
+  --color-primary: #3b82f6;
+  --spacing-md: 16px;
+  --typography-body: 14px/1.5 Inter, sans-serif;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 24px;
+  width: 100%;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+
+.card-text {
+  display: block;
+}
+
+.card-69c509 {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+
+.card-text-4344b6 {
+  display: block;
+}
+
+.card-93674b {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+
+.card-text-992a0b {
+  display: block;
+}
+",
+      "path": "styles.css",
+    },
+  ],
+}
+`;
+
+exports[`grid-with-tokens > matches the complete react-css-modules export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": ":root {
+  --color-primary: #3b82f6;
+  --spacing-md: 16px;
+  --typography-body: 14px/1.5 Inter, sans-serif;
+}
+",
+      "path": "components/generated/tokens.css",
+    },
+    {
+      "content": "@import './tokens.css';
+
+.root {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 24px;
+  width: 100%;
+}
+",
+      "path": "components/generated/Layout.module.css",
+    },
+    {
+      "content": "@import './tokens.css';
+
+.root {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+",
+      "path": "components/generated/Card95711c.module.css",
+    },
+    {
+      "content": "@import './tokens.css';
+
+.root {
+  display: block;
+}
+",
+      "path": "components/generated/CardText3466a9.module.css",
+    },
+    {
+      "content": "import styles from './CardText3466a9.module.css';
+export interface CardText3466a9Props {}
+export default function CardText3466a9(_props: CardText3466a9Props) {
+  return (
+    <p className={styles.root}>One</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "card-1-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/CardText3466a9.tsx",
+    },
+    {
+      "content": "import CardText3466a9 from './CardText3466a9';
+import styles from './Card95711c.module.css';
+export interface Card95711cProps {}
+export default function Card95711c(_props: Card95711cProps) {
+  return (
+    <div className={styles.root}>
+      <CardText3466a9 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "card-1",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Card95711c.tsx",
+    },
+    {
+      "content": "@import './tokens.css';
+
+.root {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+",
+      "path": "components/generated/Card69c509.module.css",
+    },
+    {
+      "content": "@import './tokens.css';
+
+.root {
+  display: block;
+}
+",
+      "path": "components/generated/CardText4344b6.module.css",
+    },
+    {
+      "content": "import styles from './CardText4344b6.module.css';
+export interface CardText4344b6Props {}
+export default function CardText4344b6(_props: CardText4344b6Props) {
+  return (
+    <p className={styles.root}>Two</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "card-2-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/CardText4344b6.tsx",
+    },
+    {
+      "content": "import CardText4344b6 from './CardText4344b6';
+import styles from './Card69c509.module.css';
+export interface Card69c509Props {}
+export default function Card69c509(_props: Card69c509Props) {
+  return (
+    <div className={styles.root}>
+      <CardText4344b6 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "card-2",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Card69c509.tsx",
+    },
+    {
+      "content": "@import './tokens.css';
+
+.root {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+",
+      "path": "components/generated/Card93674b.module.css",
+    },
+    {
+      "content": "@import './tokens.css';
+
+.root {
+  display: block;
+}
+",
+      "path": "components/generated/CardText992a0b.module.css",
+    },
+    {
+      "content": "import styles from './CardText992a0b.module.css';
+export interface CardText992a0bProps {}
+export default function CardText992a0b(_props: CardText992a0bProps) {
+  return (
+    <p className={styles.root}>Three</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "card-3-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/CardText992a0b.tsx",
+    },
+    {
+      "content": "import CardText992a0b from './CardText992a0b';
+import styles from './Card93674b.module.css';
+export interface Card93674bProps {}
+export default function Card93674b(_props: Card93674bProps) {
+  return (
+    <div className={styles.root}>
+      <CardText992a0b />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "card-3",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Card93674b.tsx",
+    },
+    {
+      "content": "import Card95711c from './Card95711c';
+import Card69c509 from './Card69c509';
+import Card93674b from './Card93674b';
+import styles from './Layout.module.css';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className={styles.root}>
+      <Card95711c />
+      <Card69c509 />
+      <Card93674b />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 15,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`grid-with-tokens > matches the complete react-tailwind export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": ":root {
+  --color-primary: #3b82f6;
+  --spacing-md: 16px;
+  --typography-body: 14px/1.5 Inter, sans-serif;
+}
+",
+      "path": "app/globals.css",
+    },
+    {
+      "content": "export interface CardText3466a9Props {}
+export default function CardText3466a9(_props: CardText3466a9Props) {
+  return (
+    <p className="block">One</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "card-1-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/CardText3466a9.tsx",
+    },
+    {
+      "content": "import CardText3466a9 from './CardText3466a9';
+export interface Card95711cProps {}
+export default function Card95711c(_props: Card95711cProps) {
+  return (
+    <div className="flex flex-col p-[12px]">
+      <CardText3466a9 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "card-1",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Card95711c.tsx",
+    },
+    {
+      "content": "export interface CardText4344b6Props {}
+export default function CardText4344b6(_props: CardText4344b6Props) {
+  return (
+    <p className="block">Two</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "card-2-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/CardText4344b6.tsx",
+    },
+    {
+      "content": "import CardText4344b6 from './CardText4344b6';
+export interface Card69c509Props {}
+export default function Card69c509(_props: Card69c509Props) {
+  return (
+    <div className="flex flex-col p-[12px]">
+      <CardText4344b6 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "card-2",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Card69c509.tsx",
+    },
+    {
+      "content": "export interface CardText992a0bProps {}
+export default function CardText992a0b(_props: CardText992a0bProps) {
+  return (
+    <p className="block">Three</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "card-3-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/CardText992a0b.tsx",
+    },
+    {
+      "content": "import CardText992a0b from './CardText992a0b';
+export interface Card93674bProps {}
+export default function Card93674b(_props: Card93674bProps) {
+  return (
+    <div className="flex flex-col p-[12px]">
+      <CardText992a0b />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "card-3",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Card93674b.tsx",
+    },
+    {
+      "content": "import Card95711c from './Card95711c';
+import Card69c509 from './Card69c509';
+import Card93674b from './Card93674b';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className="grid grid-cols-3 gap-[16px] p-[24px] w-full">
+      <Card95711c />
+      <Card69c509 />
+      <Card93674b />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 14,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`grid-with-tokens > matches the complete vue-sfc export 1`] = `
+{
+  "entryFile": "components/generated/Layout.vue",
+  "files": [
+    {
+      "content": ":root {
+  --color-primary: #3b82f6;
+  --spacing-md: 16px;
+  --typography-body: 14px/1.5 Inter, sans-serif;
+}
+",
+      "path": "components/generated/tokens.css",
+    },
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <p class="root">One</p>
+</template>
+<style scoped>
+.root {
+  display: block;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "card-1-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/CardText3466a9.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import CardText3466a9 from './CardText3466a9.vue';
+</script>
+<template>
+  <div class="root">
+    <CardText3466a9 />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 16,
+          "nodeId": "card-1",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Card95711c.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <p class="root">Two</p>
+</template>
+<style scoped>
+.root {
+  display: block;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "card-2-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/CardText4344b6.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import CardText4344b6 from './CardText4344b6.vue';
+</script>
+<template>
+  <div class="root">
+    <CardText4344b6 />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 16,
+          "nodeId": "card-2",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Card69c509.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <p class="root">Three</p>
+</template>
+<style scoped>
+.root {
+  display: block;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "card-3-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/CardText992a0b.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import CardText992a0b from './CardText992a0b.vue';
+</script>
+<template>
+  <div class="root">
+    <CardText992a0b />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 16,
+          "nodeId": "card-3",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Card93674b.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import Card95711c from './Card95711c.vue';
+import Card69c509 from './Card69c509.vue';
+import Card93674b from './Card93674b.vue';
+</script>
+<template>
+  <div class="root">
+    <Card95711c />
+    <Card69c509 />
+    <Card93674b />
+  </div>
+</template>
+<style scoped>
+@import './tokens.css';
+
+.root {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 24px;
+  width: 100%;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 22,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.vue",
+    },
+  ],
+}
+`;
+
+exports[`mixed-leaf-types > matches the complete flutter export 1`] = `
+{
+  "entryFile": "lib/widgets/generated/layout.dart",
+  "files": [
+    {
+      "content": "import 'package:flutter/widgets.dart';
+class Avatar9c3bb4 extends StatelessWidget {
+  const Avatar9c3bb4({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Image.network(
+      '/avatar.png',
+      fit: BoxFit.cover,
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 12,
+          "nodeId": "avatar",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/avatar9c3bb4.dart",
+    },
+    {
+      "content": "import 'package:flutter/material.dart';
+class NameInputF27736 extends StatelessWidget {
+  const NameInputF27736({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      decoration: const InputDecoration(hintText: 'Full name'),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "name-input",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/name-input-f27736.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+class HelperText96ee38 extends StatelessWidget {
+  const HelperText96ee38({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Text('This is shown on your profile.');
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 9,
+          "nodeId": "helper-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/helper-text96ee38.dart",
+    },
+    {
+      "content": "import 'package:flutter/material.dart';
+class SubmitButton345478 extends StatelessWidget {
+  const SubmitButton345478({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton(
+      onPressed: () {},
+      child: const Text('Update'),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 12,
+          "nodeId": "submit-btn",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/submit-button345478.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'avatar9c3bb4.dart';
+import 'name-input-f27736.dart';
+import 'helper-text96ee38.dart';
+import 'submit-button345478.dart';
+
+class Layout extends StatelessWidget {
+  const Layout({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(16),
+      child: Row(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const Avatar9c3bb4(),
+        SizedBox(width: 12),
+        const NameInputF27736(),
+        SizedBox(width: 12),
+        const HelperText96ee38(),
+        SizedBox(width: 12),
+        const SubmitButton345478(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 29,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/layout.dart",
+    },
+  ],
+}
+`;
+
+exports[`mixed-leaf-types > matches the complete html-css export 1`] = `
+{
+  "entryFile": "index.html",
+  "files": [
+    {
+      "content": "<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mixed Leaf Types</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div class="profile-form" data-drawlayout-node-id="root">
+      <img class="avatar" data-drawlayout-node-id="avatar" src="/avatar.png" alt="User avatar" />
+      <input class="name-input" data-drawlayout-node-id="name-input" type="text" placeholder="Full name" value="" />
+      <p class="helper-text" data-drawlayout-node-id="helper-text">This is shown on your profile.</p>
+      <button class="submit-button" data-drawlayout-node-id="submit-btn" type="button">Update</button>
+    </div>
+</body>
+</html>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "avatar",
+          "startLine": 11,
+        },
+        {
+          "endLine": 12,
+          "nodeId": "name-input",
+          "startLine": 12,
+        },
+        {
+          "endLine": 13,
+          "nodeId": "helper-text",
+          "startLine": 13,
+        },
+        {
+          "endLine": 14,
+          "nodeId": "submit-btn",
+          "startLine": 14,
+        },
+        {
+          "endLine": 15,
+          "nodeId": "root",
+          "startLine": 10,
+        },
+      ],
+      "path": "index.html",
+    },
+    {
+      "content": "*, *::before, *::after { box-sizing: border-box; }
+
+body, p { margin: 0; }
+
+body { font: 16px/1.5 system-ui, sans-serif; }
+
+button, input { font: inherit; }
+
+button { border: 0; align-items: center; justify-content: center; }
+
+.profile-form {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.avatar {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
+.name-input {
+  display: block;
+  width: 200px;
+}
+
+.helper-text {
+  display: block;
+}
+
+.submit-button {
+  display: block;
+}
+",
+      "path": "styles.css",
+    },
+  ],
+}
+`;
+
+exports[`mixed-leaf-types > matches the complete react-css-modules export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+",
+      "path": "components/generated/Layout.module.css",
+    },
+    {
+      "content": ".root {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+",
+      "path": "components/generated/Avatar9c3bb4.module.css",
+    },
+    {
+      "content": "import styles from './Avatar9c3bb4.module.css';
+export interface Avatar9c3bb4Props {}
+export default function Avatar9c3bb4(_props: Avatar9c3bb4Props) {
+  return (
+    <img className={styles.root} src="/avatar.png" alt="User avatar" />
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "avatar",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Avatar9c3bb4.tsx",
+    },
+    {
+      "content": ".root {
+  display: block;
+  width: 200px;
+}
+",
+      "path": "components/generated/NameInputF27736.module.css",
+    },
+    {
+      "content": "import styles from './NameInputF27736.module.css';
+export interface NameInputF27736Props {}
+export default function NameInputF27736(_props: NameInputF27736Props) {
+  return (
+    <input className={styles.root} type="text" placeholder="Full name" />
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "name-input",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/NameInputF27736.tsx",
+    },
+    {
+      "content": ".root {
+  display: block;
+}
+",
+      "path": "components/generated/HelperText96ee38.module.css",
+    },
+    {
+      "content": "import styles from './HelperText96ee38.module.css';
+export interface HelperText96ee38Props {}
+export default function HelperText96ee38(_props: HelperText96ee38Props) {
+  return (
+    <p className={styles.root}>This is shown on your profile.</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "helper-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/HelperText96ee38.tsx",
+    },
+    {
+      "content": ".root {
+  display: block;
+}
+",
+      "path": "components/generated/SubmitButton345478.module.css",
+    },
+    {
+      "content": "import styles from './SubmitButton345478.module.css';
+export interface SubmitButton345478Props {}
+export default function SubmitButton345478(_props: SubmitButton345478Props) {
+  return (
+    <button className={styles.root}>Update</button>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "submit-btn",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/SubmitButton345478.tsx",
+    },
+    {
+      "content": "import Avatar9c3bb4 from './Avatar9c3bb4';
+import NameInputF27736 from './NameInputF27736';
+import HelperText96ee38 from './HelperText96ee38';
+import SubmitButton345478 from './SubmitButton345478';
+import styles from './Layout.module.css';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className={styles.root}>
+      <Avatar9c3bb4 />
+      <NameInputF27736 />
+      <HelperText96ee38 />
+      <SubmitButton345478 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 17,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`mixed-leaf-types > matches the complete react-tailwind export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": "export interface Avatar9c3bb4Props {}
+export default function Avatar9c3bb4(_props: Avatar9c3bb4Props) {
+  return (
+    <img className="block w-[48px] h-[48px]" src="/avatar.png" alt="User avatar" />
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "avatar",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Avatar9c3bb4.tsx",
+    },
+    {
+      "content": "export interface NameInputF27736Props {}
+export default function NameInputF27736(_props: NameInputF27736Props) {
+  return (
+    <input className="block w-[200px]" type="text" placeholder="Full name" />
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "name-input",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/NameInputF27736.tsx",
+    },
+    {
+      "content": "export interface HelperText96ee38Props {}
+export default function HelperText96ee38(_props: HelperText96ee38Props) {
+  return (
+    <p className="block">This is shown on your profile.</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "helper-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/HelperText96ee38.tsx",
+    },
+    {
+      "content": "export interface SubmitButton345478Props {}
+export default function SubmitButton345478(_props: SubmitButton345478Props) {
+  return (
+    <button className="block">Update</button>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "submit-btn",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/SubmitButton345478.tsx",
+    },
+    {
+      "content": "import Avatar9c3bb4 from './Avatar9c3bb4';
+import NameInputF27736 from './NameInputF27736';
+import HelperText96ee38 from './HelperText96ee38';
+import SubmitButton345478 from './SubmitButton345478';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className="flex flex-row justify-start items-center gap-[12px] p-[16px]">
+      <Avatar9c3bb4 />
+      <NameInputF27736 />
+      <HelperText96ee38 />
+      <SubmitButton345478 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 16,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`mixed-leaf-types > matches the complete vue-sfc export 1`] = `
+{
+  "entryFile": "components/generated/Layout.vue",
+  "files": [
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <img class="root" src="/avatar.png" alt="User avatar" />
+</template>
+<style scoped>
+.root {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 13,
+          "nodeId": "avatar",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Avatar9c3bb4.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <input class="root" type="text" placeholder="Full name" />
+</template>
+<style scoped>
+.root {
+  display: block;
+  width: 200px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 12,
+          "nodeId": "name-input",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/NameInputF27736.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <p class="root">This is shown on your profile.</p>
+</template>
+<style scoped>
+.root {
+  display: block;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "helper-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/HelperText96ee38.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <button class="root">Update</button>
+</template>
+<style scoped>
+.root {
+  display: block;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "submit-btn",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/SubmitButton345478.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import Avatar9c3bb4 from './Avatar9c3bb4.vue';
+import NameInputF27736 from './NameInputF27736.vue';
+import HelperText96ee38 from './HelperText96ee38.vue';
+import SubmitButton345478 from './SubmitButton345478.vue';
+</script>
+<template>
+  <div class="root">
+    <Avatar9c3bb4 />
+    <NameInputF27736 />
+    <HelperText96ee38 />
+    <SubmitButton345478 />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 25,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.vue",
+    },
+  ],
+}
+`;
+
+exports[`nested-containers > matches the complete flutter export 1`] = `
+{
+  "entryFile": "lib/widgets/generated/layout.dart",
+  "files": [
+    {
+      "content": "import 'package:flutter/widgets.dart';
+class TitleTextF6b1a5 extends StatelessWidget {
+  const TitleTextF6b1a5({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Text('Dashboard');
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 9,
+          "nodeId": "title-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/title-text-f6b1a5.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'title-text-f6b1a5.dart';
+
+class TitleCard650246 extends StatelessWidget {
+  const TitleCard650246({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(16),
+      child: Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const TitleTextF6b1a5(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 20,
+          "nodeId": "title-card",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/title-card650246.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'title-card650246.dart';
+
+class HeaderRowAdabda extends StatelessWidget {
+  const HeaderRowAdabda({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const TitleCard650246(),
+      ],
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 17,
+          "nodeId": "header-row",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/header-row-adabda.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'header-row-adabda.dart';
+
+class Layout extends StatelessWidget {
+  const Layout({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const HeaderRowAdabda(),
+      ],
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 17,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/layout.dart",
+    },
+  ],
+}
+`;
+
+exports[`nested-containers > matches the complete html-css export 1`] = `
+{
+  "entryFile": "index.html",
+  "files": [
+    {
+      "content": "<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nested Containers</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div class="page" data-drawlayout-node-id="root">
+      <div class="header-row" data-drawlayout-node-id="header-row">
+        <article class="title-card" data-drawlayout-node-id="title-card">
+          <p class="title-text" data-drawlayout-node-id="title-text">Dashboard</p>
+        </article>
+      </div>
+    </div>
+</body>
+</html>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 13,
+          "nodeId": "title-text",
+          "startLine": 13,
+        },
+        {
+          "endLine": 14,
+          "nodeId": "title-card",
+          "startLine": 12,
+        },
+        {
+          "endLine": 15,
+          "nodeId": "header-row",
+          "startLine": 11,
+        },
+        {
+          "endLine": 16,
+          "nodeId": "root",
+          "startLine": 10,
+        },
+      ],
+      "path": "index.html",
+    },
+    {
+      "content": "*, *::before, *::after { box-sizing: border-box; }
+
+body, p { margin: 0; }
+
+body { font: 16px/1.5 system-ui, sans-serif; }
+
+button, input { font: inherit; }
+
+button { border: 0; align-items: center; justify-content: center; }
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  height: 100%;
+}
+
+.header-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px;
+}
+
+.title-text {
+  display: block;
+}
+",
+      "path": "styles.css",
+    },
+  ],
+}
+`;
+
+exports[`nested-containers > matches the complete react-css-modules export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  height: 100%;
+}
+",
+      "path": "components/generated/Layout.module.css",
+    },
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 8px;
+}
+",
+      "path": "components/generated/HeaderRowAdabda.module.css",
+    },
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px;
+}
+",
+      "path": "components/generated/TitleCard650246.module.css",
+    },
+    {
+      "content": ".root {
+  display: block;
+}
+",
+      "path": "components/generated/TitleTextF6b1a5.module.css",
+    },
+    {
+      "content": "import styles from './TitleTextF6b1a5.module.css';
+export interface TitleTextF6b1a5Props {}
+export default function TitleTextF6b1a5(_props: TitleTextF6b1a5Props) {
+  return (
+    <p className={styles.root}>Dashboard</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "title-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/TitleTextF6b1a5.tsx",
+    },
+    {
+      "content": "import TitleTextF6b1a5 from './TitleTextF6b1a5';
+import styles from './TitleCard650246.module.css';
+export interface TitleCard650246Props {}
+export default function TitleCard650246(_props: TitleCard650246Props) {
+  return (
+    <div className={styles.root}>
+      <TitleTextF6b1a5 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "title-card",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/TitleCard650246.tsx",
+    },
+    {
+      "content": "import TitleCard650246 from './TitleCard650246';
+import styles from './HeaderRowAdabda.module.css';
+export interface HeaderRowAdabdaProps {}
+export default function HeaderRowAdabda(_props: HeaderRowAdabdaProps) {
+  return (
+    <div className={styles.root}>
+      <TitleCard650246 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "header-row",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/HeaderRowAdabda.tsx",
+    },
+    {
+      "content": "import HeaderRowAdabda from './HeaderRowAdabda';
+import styles from './Layout.module.css';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className={styles.root}>
+      <HeaderRowAdabda />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`nested-containers > matches the complete react-tailwind export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": "export interface TitleTextF6b1a5Props {}
+export default function TitleTextF6b1a5(_props: TitleTextF6b1a5Props) {
+  return (
+    <p className="block">Dashboard</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "title-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/TitleTextF6b1a5.tsx",
+    },
+    {
+      "content": "import TitleTextF6b1a5 from './TitleTextF6b1a5';
+export interface TitleCard650246Props {}
+export default function TitleCard650246(_props: TitleCard650246Props) {
+  return (
+    <div className="flex flex-col items-start p-[16px]">
+      <TitleTextF6b1a5 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "title-card",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/TitleCard650246.tsx",
+    },
+    {
+      "content": "import TitleCard650246 from './TitleCard650246';
+export interface HeaderRowAdabdaProps {}
+export default function HeaderRowAdabda(_props: HeaderRowAdabdaProps) {
+  return (
+    <div className="flex flex-row justify-between gap-[8px]">
+      <TitleCard650246 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "header-row",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/HeaderRowAdabda.tsx",
+    },
+    {
+      "content": "import HeaderRowAdabda from './HeaderRowAdabda';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className="flex flex-col gap-[24px] w-full h-full">
+      <HeaderRowAdabda />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`nested-containers > matches the complete vue-sfc export 1`] = `
+{
+  "entryFile": "components/generated/Layout.vue",
+  "files": [
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <p class="root">Dashboard</p>
+</template>
+<style scoped>
+.root {
+  display: block;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "title-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/TitleTextF6b1a5.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import TitleTextF6b1a5 from './TitleTextF6b1a5.vue';
+</script>
+<template>
+  <div class="root">
+    <TitleTextF6b1a5 />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 17,
+          "nodeId": "title-card",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/TitleCard650246.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import TitleCard650246 from './TitleCard650246.vue';
+</script>
+<template>
+  <div class="root">
+    <TitleCard650246 />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 8px;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 17,
+          "nodeId": "header-row",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/HeaderRowAdabda.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import HeaderRowAdabda from './HeaderRowAdabda.vue';
+</script>
+<template>
+  <div class="root">
+    <HeaderRowAdabda />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  height: 100%;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 18,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.vue",
+    },
+  ],
+}
+`;
+
+exports[`responsive-component-instances > matches the complete flutter export 1`] = `
+{
+  "entryFile": "lib/widgets/generated/layout.dart",
+  "files": [
+    {
+      "content": "import 'package:flutter/material.dart';
+
+class Badge extends StatelessWidget {
+  const Badge({super.key, this.label = 'New'});
+  final String label;
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 640) {
+          return Padding(
+      padding: EdgeInsets.all(4),
+      child: Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text('\${label}'),
+      ],
+    ),
+    );
+        } else {
+          return Padding(
+      padding: EdgeInsets.all(8),
+      child: Row(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text('\${label}'),
+      ],
+    ),
+    );
+        }
+      },
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 17,
+          "nodeId": "badge-label",
+          "startLine": 17,
+        },
+        {
+          "endLine": 20,
+          "nodeId": "badge-root",
+          "startLine": 11,
+        },
+        {
+          "endLine": 28,
+          "nodeId": "badge-label",
+          "startLine": 28,
+        },
+        {
+          "endLine": 31,
+          "nodeId": "badge-root",
+          "startLine": 22,
+        },
+      ],
+      "path": "lib/widgets/symbols/badge.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import '../symbols/badge.dart' as symbol;
+class BadgeInstanceA extends StatelessWidget {
+  const BadgeInstanceA({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 640) {
+          return Padding(
+      padding: EdgeInsets.all(4),
+      child: symbol.Badge(label: 'Definition wins at sm'),
+    );
+        } else {
+          return Padding(
+      padding: EdgeInsets.all(8),
+      child: symbol.Badge(label: 'Definition wins at sm'),
+    );
+        }
+      },
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 24,
+          "nodeId": "badge-instance-a",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/badge-instance-a.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import '../symbols/badge.dart' as symbol;
+class BadgeInstanceB extends StatelessWidget {
+  const BadgeInstanceB({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 640) {
+          return Padding(
+      padding: EdgeInsets.all(20),
+      child: symbol.Badge(label: 'Instance wins at sm'),
+    );
+        } else {
+          return Padding(
+      padding: EdgeInsets.all(12),
+      child: symbol.Badge(label: 'Instance wins at sm'),
+    );
+        }
+      },
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 24,
+          "nodeId": "badge-instance-b",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/badge-instance-b.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+class PanelTextC84d0c extends StatelessWidget {
+  const PanelTextC84d0c({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Text('Resize me');
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 9,
+          "nodeId": "panel-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/panel-text-c84d0c.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'panel-text-c84d0c.dart';
+
+class ResponsivePanel213a75 extends StatelessWidget {
+  const ResponsivePanel213a75({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(16),
+      child: Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const PanelTextC84d0c(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 20,
+          "nodeId": "responsive-panel",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/responsive-panel213a75.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'badge-instance-a.dart';
+import 'badge-instance-b.dart';
+import 'responsive-panel213a75.dart';
+
+class Layout extends StatelessWidget {
+  const Layout({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const BadgeInstanceA(),
+        SizedBox(height: 24),
+        const BadgeInstanceB(),
+        SizedBox(height: 24),
+        const ResponsivePanel213a75(),
+      ],
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 23,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/layout.dart",
+    },
+  ],
+}
+`;
+
+exports[`responsive-component-instances > matches the complete html-css export 1`] = `
+{
+  "entryFile": "index.html",
+  "files": [
+    {
+      "content": "<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Responsive Component Instances</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div class="responsive-showcase" data-drawlayout-node-id="root">
+      <!-- component: Badge -->
+      <article class="badge-instance-a-badge-badge-root" data-drawlayout-node-id="badge-root">
+        <p class="badge-instance-a-badge-badge-label" data-drawlayout-node-id="badge-label">Definition wins at sm</p>
+      </article>
+      <!-- component: Badge -->
+      <article class="badge-instance-b-badge-badge-root" data-drawlayout-node-id="badge-root">
+        <p class="badge-instance-b-badge-badge-label" data-drawlayout-node-id="badge-label">Instance wins at sm</p>
+      </article>
+      <div class="responsive-panel" data-drawlayout-node-id="responsive-panel">
+        <p class="panel-text" data-drawlayout-node-id="panel-text">Resize me</p>
+      </div>
+    </div>
+</body>
+</html>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 13,
+          "nodeId": "badge-label",
+          "startLine": 13,
+        },
+        {
+          "endLine": 14,
+          "nodeId": "badge-root",
+          "startLine": 12,
+        },
+        {
+          "endLine": 14,
+          "nodeId": "badge-instance-a",
+          "startLine": 11,
+        },
+        {
+          "endLine": 17,
+          "nodeId": "badge-label",
+          "startLine": 17,
+        },
+        {
+          "endLine": 18,
+          "nodeId": "badge-root",
+          "startLine": 16,
+        },
+        {
+          "endLine": 18,
+          "nodeId": "badge-instance-b",
+          "startLine": 15,
+        },
+        {
+          "endLine": 20,
+          "nodeId": "panel-text",
+          "startLine": 20,
+        },
+        {
+          "endLine": 21,
+          "nodeId": "responsive-panel",
+          "startLine": 19,
+        },
+        {
+          "endLine": 22,
+          "nodeId": "root",
+          "startLine": 10,
+        },
+      ],
+      "path": "index.html",
+    },
+    {
+      "content": "*, *::before, *::after { box-sizing: border-box; }
+
+body, p { margin: 0; }
+
+body { font: 16px/1.5 system-ui, sans-serif; }
+
+button, input { font: inherit; }
+
+button { border: 0; align-items: center; justify-content: center; }
+
+.responsive-showcase {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+.badge-instance-a-badge-badge-root {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+}
+
+@media (min-width: 640px) {
+  .badge-instance-a-badge-badge-root {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+  }
+}
+
+.badge-instance-a-badge-badge-label {
+  display: block;
+}
+
+.badge-instance-b-badge-badge-root {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+}
+
+@media (min-width: 640px) {
+  .badge-instance-b-badge-badge-root {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 20px;
+  }
+}
+
+.badge-instance-b-badge-badge-label {
+  display: block;
+}
+
+.responsive-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .responsive-panel {
+    display: flex;
+    flex-direction: row;
+    gap: 16px;
+    padding: 16px;
+    width: 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .responsive-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 32px;
+    width: 100%;
+  }
+}
+
+.panel-text {
+  display: block;
+}
+",
+      "path": "styles.css",
+    },
+  ],
+}
+`;
+
+exports[`responsive-component-instances > matches the complete react-css-modules export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": "import styles from './Badge063adc.module.css';
+export interface Badge063adcProps {
+  label?: string;
+  style?: React.CSSProperties;
+  className?: string;
+}
+export default function Badge063adc({ label = "New", style, className }: Badge063adcProps) {
+  return (
+    <div className={\`\${styles.n0}\${className ? ' ' + className : ''}\`}>
+      <p className={styles.n1}>{label}</p>
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "badge-label",
+          "startLine": 10,
+        },
+        {
+          "endLine": 11,
+          "nodeId": "badge-root",
+          "startLine": 9,
+        },
+      ],
+      "path": "components/generated/symbols/Badge063adc.tsx",
+    },
+    {
+      "content": ".n0 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+}
+
+@media (min-width: 640px) {
+  .n0 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+  }
+}
+
+.n1 {
+  display: block;
+}
+",
+      "path": "components/generated/symbols/Badge063adc.module.css",
+    },
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+",
+      "path": "components/generated/Layout.module.css",
+    },
+    {
+      "content": ".via038cd {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+}
+
+@media (min-width: 640px) {
+  .via038cd {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+  }
+}
+",
+      "path": "components/generated/BadgeInstanceAA038cd.module.css",
+    },
+    {
+      "content": "import Badge063adc from './symbols/Badge063adc';
+import styles from './BadgeInstanceAA038cd.module.css';
+export interface BadgeInstanceAA038cdProps {}
+export default function BadgeInstanceAA038cd(_props: BadgeInstanceAA038cdProps) {
+  return <Badge063adc label="Definition wins at sm" className={styles.via038cd} />;
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "badge-instance-a",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/BadgeInstanceAA038cd.tsx",
+    },
+    {
+      "content": ".vi7d90f7 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 12px;
+}
+
+@media (min-width: 640px) {
+  .vi7d90f7 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 20px;
+  }
+}
+",
+      "path": "components/generated/BadgeInstanceB7d90f7.module.css",
+    },
+    {
+      "content": "import Badge063adc from './symbols/Badge063adc';
+import styles from './BadgeInstanceB7d90f7.module.css';
+export interface BadgeInstanceB7d90f7Props {}
+export default function BadgeInstanceB7d90f7(_props: BadgeInstanceB7d90f7Props) {
+  return <Badge063adc label="Instance wins at sm" className={styles.vi7d90f7} />;
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "badge-instance-b",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/BadgeInstanceB7d90f7.tsx",
+    },
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .root {
+    display: flex;
+    flex-direction: row;
+    gap: 16px;
+    padding: 16px;
+    width: 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 32px;
+    width: 100%;
+  }
+}
+",
+      "path": "components/generated/ResponsivePanel213a75.module.css",
+    },
+    {
+      "content": ".root {
+  display: block;
+}
+",
+      "path": "components/generated/PanelTextC84d0c.module.css",
+    },
+    {
+      "content": "import styles from './PanelTextC84d0c.module.css';
+export interface PanelTextC84d0cProps {}
+export default function PanelTextC84d0c(_props: PanelTextC84d0cProps) {
+  return (
+    <p className={styles.root}>Resize me</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "panel-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/PanelTextC84d0c.tsx",
+    },
+    {
+      "content": "import PanelTextC84d0c from './PanelTextC84d0c';
+import styles from './ResponsivePanel213a75.module.css';
+export interface ResponsivePanel213a75Props {}
+export default function ResponsivePanel213a75(_props: ResponsivePanel213a75Props) {
+  return (
+    <div className={styles.root}>
+      <PanelTextC84d0c />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "responsive-panel",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/ResponsivePanel213a75.tsx",
+    },
+    {
+      "content": "import BadgeInstanceAA038cd from './BadgeInstanceAA038cd';
+import BadgeInstanceB7d90f7 from './BadgeInstanceB7d90f7';
+import ResponsivePanel213a75 from './ResponsivePanel213a75';
+import styles from './Layout.module.css';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className={styles.root}>
+      <BadgeInstanceAA038cd />
+      <BadgeInstanceB7d90f7 />
+      <ResponsivePanel213a75 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 15,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`responsive-component-instances > matches the complete react-tailwind export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": "export interface Badge063adcProps {
+  label?: string;
+  style?: React.CSSProperties;
+}
+export default function Badge063adc({ label = "New", style }: Badge063adcProps) {
+  return (
+    <div className="flex flex-row items-center gap-[4px] p-[8px] sm:flex sm:flex-col sm:items-center sm:gap-[4px] sm:p-[4px]" style={{ ...style }}>
+      <p className="block">{label}</p>
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "badge-label",
+          "startLine": 8,
+        },
+        {
+          "endLine": 9,
+          "nodeId": "badge-root",
+          "startLine": 7,
+        },
+      ],
+      "path": "components/generated/symbols/Badge063adc.tsx",
+    },
+    {
+      "content": "import Badge063adc from './symbols/Badge063adc';
+export interface BadgeInstanceAA038cdProps {}
+export default function BadgeInstanceAA038cd(_props: BadgeInstanceAA038cdProps) {
+  return <Badge063adc label="Definition wins at sm" />;
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 6,
+          "nodeId": "badge-instance-a",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/BadgeInstanceAA038cd.tsx",
+    },
+    {
+      "content": "import Badge063adc from './symbols/Badge063adc';
+export interface BadgeInstanceB7d90f7Props {}
+export default function BadgeInstanceB7d90f7(_props: BadgeInstanceB7d90f7Props) {
+  return <Badge063adc label="Instance wins at sm" style={{ padding: '12px' }} />;
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 6,
+          "nodeId": "badge-instance-b",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/BadgeInstanceB7d90f7.tsx",
+    },
+    {
+      "content": "export interface PanelTextC84d0cProps {}
+export default function PanelTextC84d0c(_props: PanelTextC84d0cProps) {
+  return (
+    <p className="block">Resize me</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "panel-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/PanelTextC84d0c.tsx",
+    },
+    {
+      "content": "import PanelTextC84d0c from './PanelTextC84d0c';
+export interface ResponsivePanel213a75Props {}
+export default function ResponsivePanel213a75(_props: ResponsivePanel213a75Props) {
+  return (
+    <div className="flex flex-col gap-[8px] p-[16px] w-full md:flex md:flex-row md:gap-[16px] md:p-[16px] md:w-full lg:flex lg:flex-col lg:gap-[8px] lg:p-[32px] lg:w-full">
+      <PanelTextC84d0c />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 10,
+          "nodeId": "responsive-panel",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/ResponsivePanel213a75.tsx",
+    },
+    {
+      "content": "import BadgeInstanceAA038cd from './BadgeInstanceAA038cd';
+import BadgeInstanceB7d90f7 from './BadgeInstanceB7d90f7';
+import ResponsivePanel213a75 from './ResponsivePanel213a75';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className="flex flex-col gap-[24px] w-full">
+      <BadgeInstanceAA038cd />
+      <BadgeInstanceB7d90f7 />
+      <ResponsivePanel213a75 />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 14,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`responsive-component-instances > matches the complete vue-sfc export 1`] = `
+{
+  "entryFile": "components/generated/Layout.vue",
+  "files": [
+    {
+      "content": "<script setup lang="ts">
+interface Props {
+  label?: string;
+}
+withDefaults(defineProps<Props>(), { label: "New" });
+</script>
+<template>
+  <div class="n0">
+    <p class="n1">{{ label }}</p>
+  </div>
+</template>
+<style scoped>
+.n0 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+}
+
+@media (min-width: 640px) {
+  .n0 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+  }
+}
+
+.n1 {
+  display: block;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 9,
+          "nodeId": "badge-label",
+          "startLine": 9,
+        },
+        {
+          "endLine": 10,
+          "nodeId": "badge-root",
+          "startLine": 8,
+        },
+      ],
+      "path": "components/generated/symbols/Badge063adc.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import Badge063adc from './symbols/Badge063adc.vue';
+</script>
+<template>
+  <Badge063adc label="Definition wins at sm" class="vi-a038cd" />
+</template>
+<style scoped>
+.vi-a038cd {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+}
+
+@media (min-width: 640px) {
+  .vi-a038cd {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+  }
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 26,
+          "nodeId": "badge-instance-a",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/BadgeInstanceAA038cd.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import Badge063adc from './symbols/Badge063adc.vue';
+</script>
+<template>
+  <Badge063adc label="Instance wins at sm" class="vi-7d90f7" />
+</template>
+<style scoped>
+.vi-7d90f7 {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 12px;
+}
+
+@media (min-width: 640px) {
+  .vi-7d90f7 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 20px;
+  }
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 26,
+          "nodeId": "badge-instance-b",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/BadgeInstanceB7d90f7.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <p class="root">Resize me</p>
+</template>
+<style scoped>
+.root {
+  display: block;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "panel-text",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/PanelTextC84d0c.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import PanelTextC84d0c from './PanelTextC84d0c.vue';
+</script>
+<template>
+  <div class="root">
+    <PanelTextC84d0c />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .root {
+    display: flex;
+    flex-direction: row;
+    gap: 16px;
+    padding: 16px;
+    width: 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 32px;
+    width: 100%;
+  }
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 38,
+          "nodeId": "responsive-panel",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/ResponsivePanel213a75.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import BadgeInstanceAA038cd from './BadgeInstanceAA038cd.vue';
+import BadgeInstanceB7d90f7 from './BadgeInstanceB7d90f7.vue';
+import ResponsivePanel213a75 from './ResponsivePanel213a75.vue';
+</script>
+<template>
+  <div class="root">
+    <BadgeInstanceAA038cd />
+    <BadgeInstanceB7d90f7 />
+    <ResponsivePanel213a75 />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 21,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.vue",
+    },
+  ],
+}
+`;
+
+exports[`simple-flex-row > matches the complete flutter export 1`] = `
+{
+  "entryFile": "lib/widgets/generated/layout.dart",
+  "files": [
+    {
+      "content": "import 'package:flutter/widgets.dart';
+class Label64c653 extends StatelessWidget {
+  const Label64c653({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Text('Untitled layout');
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 9,
+          "nodeId": "label",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/label64c653.dart",
+    },
+    {
+      "content": "import 'package:flutter/material.dart';
+class SaveButtonF45b3d extends StatelessWidget {
+  const SaveButtonF45b3d({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton(
+      onPressed: () {},
+      child: const Text('Save'),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 12,
+          "nodeId": "save-btn",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/save-button-f45b3d.dart",
+    },
+    {
+      "content": "import 'package:flutter/widgets.dart';
+import 'label64c653.dart';
+import 'save-button-f45b3d.dart';
+
+class Layout extends StatelessWidget {
+  const Layout({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.all(16),
+      child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const Label64c653(),
+        SizedBox(width: 12),
+        const SaveButtonF45b3d(),
+      ],
+    ),
+    );
+  }
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 23,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "lib/widgets/generated/layout.dart",
+    },
+  ],
+}
+`;
+
+exports[`simple-flex-row > matches the complete html-css export 1`] = `
+{
+  "entryFile": "index.html",
+  "files": [
+    {
+      "content": "<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple Flex Row</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div class="toolbar" data-drawlayout-node-id="root">
+      <p class="label" data-drawlayout-node-id="label">Untitled layout</p>
+      <button class="save-button" data-drawlayout-node-id="save-btn" type="button">Save</button>
+    </div>
+</body>
+</html>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "label",
+          "startLine": 11,
+        },
+        {
+          "endLine": 12,
+          "nodeId": "save-btn",
+          "startLine": 12,
+        },
+        {
+          "endLine": 13,
+          "nodeId": "root",
+          "startLine": 10,
+        },
+      ],
+      "path": "index.html",
+    },
+    {
+      "content": "*, *::before, *::after { box-sizing: border-box; }
+
+body, p { margin: 0; }
+
+body { font: 16px/1.5 system-ui, sans-serif; }
+
+button, input { font: inherit; }
+
+button { border: 0; align-items: center; justify-content: center; }
+
+.toolbar {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  width: 100%;
+}
+
+.label {
+  display: block;
+}
+
+.save-button {
+  display: block;
+}
+",
+      "path": "styles.css",
+    },
+  ],
+}
+`;
+
+exports[`simple-flex-row > matches the complete react-css-modules export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": ".root {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  width: 100%;
+}
+",
+      "path": "components/generated/Layout.module.css",
+    },
+    {
+      "content": ".root {
+  display: block;
+}
+",
+      "path": "components/generated/Label64c653.module.css",
+    },
+    {
+      "content": "import styles from './Label64c653.module.css';
+export interface Label64c653Props {}
+export default function Label64c653(_props: Label64c653Props) {
+  return (
+    <p className={styles.root}>Untitled layout</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "label",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Label64c653.tsx",
+    },
+    {
+      "content": ".root {
+  display: block;
+}
+",
+      "path": "components/generated/SaveButtonF45b3d.module.css",
+    },
+    {
+      "content": "import styles from './SaveButtonF45b3d.module.css';
+export interface SaveButtonF45b3dProps {}
+export default function SaveButtonF45b3d(_props: SaveButtonF45b3dProps) {
+  return (
+    <button className={styles.root}>Save</button>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 8,
+          "nodeId": "save-btn",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/SaveButtonF45b3d.tsx",
+    },
+    {
+      "content": "import Label64c653 from './Label64c653';
+import SaveButtonF45b3d from './SaveButtonF45b3d';
+import styles from './Layout.module.css';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className={styles.root}>
+      <Label64c653 />
+      <SaveButtonF45b3d />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 13,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`simple-flex-row > matches the complete react-tailwind export 1`] = `
+{
+  "entryFile": "components/generated/Layout.tsx",
+  "files": [
+    {
+      "content": "export interface Label64c653Props {}
+export default function Label64c653(_props: Label64c653Props) {
+  return (
+    <p className="block">Untitled layout</p>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "label",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Label64c653.tsx",
+    },
+    {
+      "content": "export interface SaveButtonF45b3dProps {}
+export default function SaveButtonF45b3d(_props: SaveButtonF45b3dProps) {
+  return (
+    <button className="block">Save</button>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 7,
+          "nodeId": "save-btn",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/SaveButtonF45b3d.tsx",
+    },
+    {
+      "content": "import Label64c653 from './Label64c653';
+import SaveButtonF45b3d from './SaveButtonF45b3d';
+export interface LayoutProps {}
+export default function Layout(_props: LayoutProps) {
+  return (
+    <div className="flex flex-row justify-between items-center gap-[12px] p-[16px] w-full">
+      <Label64c653 />
+      <SaveButtonF45b3d />
+    </div>
+  );
+}
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 12,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.tsx",
+    },
+  ],
+}
+`;
+
+exports[`simple-flex-row > matches the complete vue-sfc export 1`] = `
+{
+  "entryFile": "components/generated/Layout.vue",
+  "files": [
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <p class="root">Untitled layout</p>
+</template>
+<style scoped>
+.root {
+  display: block;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "label",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Label64c653.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+</script>
+<template>
+  <button class="root">Save</button>
+</template>
+<style scoped>
+.root {
+  display: block;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 11,
+          "nodeId": "save-btn",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/SaveButtonF45b3d.vue",
+    },
+    {
+      "content": "<script setup lang="ts">
+import Label64c653 from './Label64c653.vue';
+import SaveButtonF45b3d from './SaveButtonF45b3d.vue';
+</script>
+<template>
+  <div class="root">
+    <Label64c653 />
+    <SaveButtonF45b3d />
+  </div>
+</template>
+<style scoped>
+.root {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  width: 100%;
+}
+</style>
+",
+      "nodeLineRanges": [
+        {
+          "endLine": 22,
+          "nodeId": "root",
+          "startLine": 1,
+        },
+      ],
+      "path": "components/generated/Layout.vue",
+    },
+  ],
+}
+`;

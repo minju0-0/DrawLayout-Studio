@@ -28,5 +28,5 @@ export default async function StudioPage({ params }: StudioPageProps): Promise<R
     redirect('/dashboard');
   }
 
-  return <StudioLayout layoutId={layout.id} initialDocument={layout.document} />;
+  return <StudioLayout key={layout.id} layoutId={layout.id} initialDocument={layout.document} />;
 }

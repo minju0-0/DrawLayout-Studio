@@ -229,7 +229,7 @@ export function MarketingProof() {
 
                 {/* Code Preview */}
                 <div className="p-3 text-[9.5px] leading-relaxed text-[#C9D1D9] overflow-y-auto flex-1">
-                  <div className="text-[#8B949E] pb-1">// Generated React Component</div>
+                  <div className="text-[#8B949E] pb-1">{'// Generated React Component'}</div>
                   <div><span className="text-[#FF7B72]">export default function</span> <span className="text-[#D2A8FF]">Layout</span>() {'{'}</div>
                   <div className="pl-2"><span className="text-[#FF7B72]">return</span> (</div>
                   <div className="pl-4 text-[#7EE787]">&lt;main className=&quot;min-h-screen bg-canvas&quot;&gt;</div>

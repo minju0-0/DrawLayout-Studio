@@ -188,23 +188,8 @@ export function StudioLayout({ layoutId, initialDocument }: StudioLayoutProps = 
   const setPendingInsertType = useCanvasStore((state) => state.setPendingInsertType);
   const setTargetFramework = useCanvasStore((state) => state.setTargetFramework);
 
-  const [compileTarget, setCompileTarget] = useState<FrameworkTarget>(
-    initialDocument?.metadata.targetFramework ?? document.metadata.targetFramework
-  );
-
-  useEffect(() => {
-    if (document.metadata.targetFramework && document.metadata.targetFramework !== compileTarget) {
-      setCompileTarget(document.metadata.targetFramework);
-    }
-  }, [document.metadata.targetFramework, compileTarget]);
-
-  const handleTargetChange = useCallback(
-    (target: FrameworkTarget) => {
-      setCompileTarget(target);
-      setTargetFramework(target);
-    },
-    [setTargetFramework]
-  );
+  const compileTarget = document.metadata.targetFramework;
+  const handleTargetChange = setTargetFramework;
   const compileStream = useCompileStream();
   const { compile } = compileStream;
   const { toast } = useToast();
@@ -212,7 +197,7 @@ export function StudioLayout({ layoutId, initialDocument }: StudioLayoutProps = 
   const [isZipping, setIsZipping] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { ref: canvasWrapRef, size: canvasSize } = useElementSize<HTMLDivElement>();
-  const hydratedRef = useRef(false);
+  const [hydrated, setHydrated] = useState(false);
 
   // Collapsible panels state
   const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState(true);
@@ -306,11 +291,10 @@ export function StudioLayout({ layoutId, initialDocument }: StudioLayoutProps = 
   }, [selectedNodeId]);
 
   useEffect(() => {
-    if (hydratedRef.current || !initialDocument) return;
-    hydratedRef.current = true;
+    if (hydrated || !initialDocument) return;
     const result = loadDocument(initialDocument);
     if (result.success) {
-      setCompileTarget(initialDocument.metadata.targetFramework);
+      setHydrated(true);
     } else {
       toast({
         variant: 'destructive',
@@ -318,13 +302,12 @@ export function StudioLayout({ layoutId, initialDocument }: StudioLayoutProps = 
         description: result.error ?? 'The saved document failed validation.',
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialDocument]);
+  }, [hydrated, initialDocument, loadDocument, toast]);
 
   const autosave = useAutosave({
     layoutId: layoutId ?? null,
     document,
-    enabled: hydratedRef.current || !initialDocument,
+    enabled: hydrated,
   });
 
   const handleCompile = useCallback(() => {

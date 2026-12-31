@@ -1,6 +1,15 @@
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { describe, expect, it, afterAll, afterEach, vi } from 'vitest';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+
+const temporaryDir = await vi.hoisted(async () => {
+  const { mkdtemp } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = await mkdtemp(join(tmpdir(), 'drawlayout-'));
+  process.env.DRAWLAYOUT_TEST_DIR = dir;
+  return dir;
+});
 import {
   createLayout,
   getLayout,
@@ -12,7 +21,7 @@ import { STARTER_TEMPLATES } from '@/lib/templates/starterTemplates';
 
 // Mock DB to throw so we test the local storage fallback engine deeply
 vi.mock('@/db', () => ({
-  db: {
+  getDb: () => ({
     select: vi.fn().mockImplementation(() => {
       throw new Error('Database offline for fallback testing');
     }),
@@ -25,7 +34,7 @@ vi.mock('@/db', () => ({
     delete: vi.fn().mockImplementation(() => {
       throw new Error('Database offline for fallback testing');
     }),
-  },
+  }),
   layouts: {
     id: 'id',
     userId: 'user_id',
@@ -38,19 +47,14 @@ vi.mock('@/db', () => ({
   },
 }));
 
-const DATA_FILE = path.join(process.cwd(), '.data', 'layouts.json');
-
 describe('lib/storage/layoutStorage local persistence engine', () => {
-  beforeEach(async () => {
-    try {
-      await fs.unlink(DATA_FILE);
-    } catch {}
+  afterEach(async () => {
+    await fs.rm(path.join(temporaryDir, 'layouts.json'), { force: true });
   });
 
-  afterEach(async () => {
-    try {
-      await fs.unlink(DATA_FILE);
-    } catch {}
+  afterAll(async () => {
+    delete process.env.DRAWLAYOUT_TEST_DIR;
+    await fs.rmdir(temporaryDir);
   });
 
   it('handles the exact bug sequence: Create A -> Delete A -> Create B -> List', async () => {

@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { compileASTWithFallback } from '../lib/compiler/fallback';
 import { COMPILER_FIXTURES } from '../lib/compiler/fixtures';
+import { STARTER_TEMPLATES } from '../lib/templates/starterTemplates';
 import type { CompiledFile } from '../lib/compiler/prompts';
 import type { FrameworkTarget } from '../types/ast';
 
@@ -27,8 +28,11 @@ interface ValidationResult {
 }
 
 const ROOT_DIR = process.cwd();
-const WORKDIR = join(ROOT_DIR, '.compiler-validation');
-const BIN_DIR = join(ROOT_DIR, 'node_modules', '.bin');
+const WORKDIR = join(ROOT_DIR, '.compiler-validation', 'matrix');
+const BINARIES = {
+  tsc: join(ROOT_DIR, 'node_modules/typescript/bin/tsc'),
+  'vue-tsc': join(ROOT_DIR, 'node_modules/vue-tsc/bin/vue-tsc.js'),
+};
 
 function writeCompiledFiles(dir: string, files: CompiledFile[]): void {
   for (const file of files) {
@@ -38,13 +42,13 @@ function writeCompiledFiles(dir: string, files: CompiledFile[]): void {
   }
 }
 
-function runBin(binName: string, args: string[], cwd: string): { ok: boolean; output: string } {
-  const binPath = join(BIN_DIR, binName);
+function runBin(binName: keyof typeof BINARIES, args: string[], cwd: string): { ok: boolean; output: string } {
+  const binPath = BINARIES[binName];
   if (!existsSync(binPath)) {
-    return { ok: false, output: `"${binName}" is not installed at ${binPath}. Run "npm install" first.` };
+    return { ok: false, output: `"${binName}" is not installed at ${binPath}. Run "npm ci" first.` };
   }
   try {
-    const output = execFileSync(binPath, args, { cwd, encoding: 'utf8', stdio: 'pipe' });
+    const output = execFileSync(process.execPath, [binPath, ...args], { cwd, encoding: 'utf8', stdio: 'pipe' });
     return { ok: true, output };
   } catch (err) {
     const e = err as { stdout?: string; stderr?: string; message: string };
@@ -110,38 +114,14 @@ function validateVueSFC(dir: string, files: CompiledFile[]): { ok: boolean; deta
     )
   );
   const result = runBin('vue-tsc', ['--noEmit', '-p', 'tsconfig.json'], dir);
-  if (result.ok) {
-    return { ok: true, detail: 'vue-tsc --noEmit passed' };
-  }
-
-  if (result.output.includes('ERR_PACKAGE_PATH_NOT_EXPORTED')) {
-    const problems: string[] = [];
-    for (const file of files) {
-      if (!file.path.endsWith('.vue')) continue;
-      if (!/<template>/i.test(file.content) || !/<\/template>/i.test(file.content)) {
-        problems.push(`${file.path}: missing <template> block`);
-      }
-      if (!/<script\s+setup\s+lang=["']ts["']/i.test(file.content) || !/<\/script>/i.test(file.content)) {
-        problems.push(`${file.path}: missing <script setup lang="ts"> block`);
-      }
-      if (!/<style\s+scoped>/i.test(file.content) || !/<\/style>/i.test(file.content)) {
-        problems.push(`${file.path}: missing <style scoped> block`);
-      }
-    }
-    if (problems.length > 0) {
-      return { ok: false, detail: problems.join('; ') };
-    }
-    return {
-      ok: true,
-      detail: 'structural Vue SFC check passed (template/script-setup/style-scoped) — vue-tsc skipped due to TS7 exports',
-    };
-  }
-
-  return { ok: false, detail: result.output };
+  return { ok: result.ok, detail: result.ok ? 'vue-tsc --noEmit passed' : result.output };
 }
 
-function validateFlutterStructural(dir: string, files: CompiledFile[]): { ok: boolean; detail: string } {
+function precheckFlutter(dir: string, files: CompiledFile[]): { ok: boolean; detail: string } {
   writeCompiledFiles(dir, files);
+  if (!files.some((file) => file.path.endsWith('.dart'))) {
+    return { ok: false, detail: 'no .dart file produced' };
+  }
   const problems: string[] = [];
   for (const file of files) {
     if (!file.path.endsWith('.dart')) continue;
@@ -150,7 +130,7 @@ function validateFlutterStructural(dir: string, files: CompiledFile[]): { ok: bo
     if (opens !== closes) {
       problems.push(`${file.path}: unbalanced braces (${opens} "{" vs ${closes} "}")`);
     }
-    if (!/class\s+\w+|Widget\s+build\s*\(/.test(file.content)) {
+    if (!/class\s+\w+/.test(file.content) || (file.content.includes('extends StatelessWidget') && !/Widget\s+build\s*\(/.test(file.content))) {
       problems.push(`${file.path}: no recognizable class or build() method found`);
     }
   }
@@ -158,7 +138,7 @@ function validateFlutterStructural(dir: string, files: CompiledFile[]): { ok: bo
   return {
     ok,
     detail: ok
-      ? 'structural check passed (brace balance + class/build() presence) — flutter analyze skipped, no SDK in this environment'
+      ? 'Flutter structural pre-check only (run npm run validate:flutter for SDK analysis)'
       : problems.join('; '),
   };
 }
@@ -195,7 +175,7 @@ function validateHtmlCss(dir: string, files: CompiledFile[]): { ok: boolean; det
   const cssRefMatch = html.content.match(/href=["']([^"']+\.css)["']/);
   if (cssRefMatch) {
     const referenced = cssRefMatch[1].replace(/^\.?\//, '');
-    const stylesheetExists = files.some((f) => f.path.endsWith(referenced) || f.path === referenced);
+    const stylesheetExists = files.some((f) => f.path === referenced);
     if (!stylesheetExists) problems.push(`references stylesheet "${cssRefMatch[1]}" which is not among generated files`);
   }
 
@@ -203,45 +183,81 @@ function validateHtmlCss(dir: string, files: CompiledFile[]): { ok: boolean; det
   return { ok, detail: ok ? 'structural HTML check passed (doctype/tags/tag-balance/stylesheet ref)' : problems.join('; ') };
 }
 
-function validateTarget(dir: string, target: FrameworkTarget, files: CompiledFile[]): { ok: boolean; detail: string } {
+// A separate project per target keeps the CSS shim out of Tailwind checks.
+// Each module uses relative imports inside its fixture's own subdirectory.
+function validateBatch(dir: string, target: FrameworkTarget, files: CompiledFile[]) {
   switch (target) {
     case 'react-tailwind':
-      return validateReactLike(dir, files, false);
     case 'react-css-modules':
-      return validateReactLike(dir, files, true);
+      return validateReactLike(dir, files, target === 'react-css-modules');
     case 'vue-sfc':
       return validateVueSFC(dir, files);
-    case 'flutter':
-      return validateFlutterStructural(dir, files);
-    case 'html-css':
-      return validateHtmlCss(dir, files);
-    default: {
-      const _exhaustive: never = target;
-      throw new Error(`Unhandled target in validation matrix: ${String(_exhaustive)}`);
-    }
+    default:
+      throw new Error('Unexpected batch target ' + target);
   }
 }
 
 function main(): void {
+  const inputs = [
+    ...COMPILER_FIXTURES,
+    ...STARTER_TEMPLATES.map(({ id, createDocument }) => ({
+      name: 'template-' + id, document: createDocument(),
+    })),
+  ];
+  if (process.argv.includes('--flutter')) {
+    const project = join(ROOT_DIR, '.compiler-validation', 'flutter');
+    rmSync(project, { recursive: true, force: true });
+    mkdirSync(project, { recursive: true });
+    writeFileSync(join(project, 'pubspec.yaml'), [
+      'name: drawlayout_validation', 'publish_to: none',
+      'environment:', "  sdk: '>=3.0.0 <4.0.0'",
+      'dependencies:', '  flutter:', '    sdk: flutter', '',
+    ].join('\n'));
+    for (const { name, document } of inputs) {
+      const output = compileASTWithFallback(document, 'flutter');
+      const check = precheckFlutter(join(project, 'lib', name), output.files);
+      if (!check.ok) throw new Error(name + ' - ' + check.detail);
+    }
+    console.log('Generated Flutter projects for', inputs.length, 'fixtures and templates');
+    return;
+  }
+
   rmSync(WORKDIR, { recursive: true, force: true });
   mkdirSync(WORKDIR, { recursive: true });
 
   const results: ValidationResult[] = [];
-  for (const fixture of COMPILER_FIXTURES) {
-    for (const target of VALIDATED_TARGETS) {
-      const caseDir = join(WORKDIR, fixture.name, target);
-      mkdirSync(caseDir, { recursive: true });
+  for (const target of VALIDATED_TARGETS) {
+    const dir = join(WORKDIR, target);
+    const batch: CompiledFile[] = [];
+    const pending: ValidationResult[] = [];
+    for (const { name: fixture, document } of inputs) {
+      const result = { fixture, target, ok: false, detail: '' };
+      results.push(result);
       try {
-        const output = compileASTWithFallback(fixture.document, target);
-        const { ok, detail } = validateTarget(caseDir, target, output.files);
-        results.push({ fixture: fixture.name, target, ok, detail });
+        const { files, entryFile } = compileASTWithFallback(document, target);
+        if (!files.some(f => f.path === entryFile && f.content.trim())) {
+          throw new Error('Missing or empty entry file ' + entryFile);
+        }
+        if (new Set(files.map(f => f.path)).size !== files.length) {
+          throw new Error('Duplicate generated file path');
+        }
+        if (target === 'flutter' || target === 'html-css') {
+          const check = target === 'flutter' ? precheckFlutter : validateHtmlCss;
+          Object.assign(result, check(join(dir, fixture), files));
+        } else {
+          batch.push(...files.map(file => ({ ...file, path: join(fixture, file.path) })));
+          pending.push(result);
+        }
       } catch (err) {
-        results.push({
-          fixture: fixture.name,
-          target,
-          ok: false,
-          detail: `compileASTWithFallback threw: ${(err as Error).message}`,
-        });
+        result.detail = (err as Error).message;
+      }
+    }
+    if (pending.length) {
+      const check = validateBatch(dir, target, batch);
+      if (!check.ok) console.error(check.detail);
+      for (const result of pending) {
+        result.ok = check.ok;
+        result.detail = check.ok ? check.detail : 'Target typecheck failed. See diagnostics above.';
       }
     }
   }
@@ -251,6 +267,7 @@ function main(): void {
   for (const result of results) {
     const status = result.ok ? 'PASS' : 'FAIL';
     console.log(`[${status}] ${result.fixture} x ${result.target}`);
+    if (result.ok && result.target === 'flutter') console.log('       ' + result.detail);
     if (!result.ok) console.log(`       ${result.detail.split('\n').join('\n       ')}`);
   }
   console.log('='.repeat(60));

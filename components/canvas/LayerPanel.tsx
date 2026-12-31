@@ -33,44 +33,24 @@ import { cn } from '@/lib/utils';
 
 const LEAF_TYPES = new Set<ASTNodeType>(LEAF_NODE_TYPES);
 
-function getLayerIcon(type: ASTNodeType): React.ComponentType<{ size?: number; className?: string }> {
-  switch (type) {
-    case 'frame':
-      return Frame;
-    case 'container':
-      return Square;
-    case 'card':
-      return LayoutPanelTop;
-    case 'flex':
-      return Columns3;
-    case 'grid':
-      return Grid3x3;
-    case 'section':
-      return FolderPlus;
-    case 'group':
-      return GroupIcon;
-    case 'component-instance':
-      return Component;
-    case 'text':
-      return Type;
-    case 'image':
-      return ImageIcon;
-    case 'button':
-      return MousePointerClick;
-    case 'input':
-      return TextCursorInput;
-    case 'freehand':
-      return PenLine;
-    case 'rectangle':
-      return Square;
-    case 'ellipse':
-      return Circle;
-    case 'line':
-      return Minus;
-    default:
-      return Frame;
-  }
-}
+const layerIcons: Partial<Record<ASTNodeType, React.ComponentType<{ size?: number; className?: string }>>> = {
+  'frame': Frame,
+  'container': Square,
+  'card': LayoutPanelTop,
+  'flex': Columns3,
+  'grid': Grid3x3,
+  'section': FolderPlus,
+  'group': GroupIcon,
+  'component-instance': Component,
+  'text': Type,
+  'image': ImageIcon,
+  'button': MousePointerClick,
+  'input': TextCursorInput,
+  'freehand': PenLine,
+  'rectangle': Square,
+  'ellipse': Circle,
+  'line': Minus,
+};
 
 interface DropTarget {
   parentId: string;
@@ -108,7 +88,7 @@ function LayerRow({ node, parentId, index, depth, isRoot }: LayerRowProps): Reac
   const isLocked = node.locked === true;
   const isHidden = node.hidden === true;
 
-  const Icon = getLayerIcon(node.type);
+  const Icon = layerIcons[node.type] ?? Frame;
 
   const handleClick = useCallback(
     (e: React.MouseEvent) => {

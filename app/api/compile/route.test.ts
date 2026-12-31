@@ -12,6 +12,7 @@ describe('/api/compile route handler', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearCompileCache();
+    vi.stubEnv('GEMINI_API_KEY', '');
   });
 
   it('returns 405 on GET', async () => {

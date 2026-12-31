@@ -1,4 +1,5 @@
-import { createHash } from 'crypto';
+import { sha1 } from '@noble/hashes/legacy.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import type { LayoutASTNode } from '@/types/ast';
 
 export function toPascalCase(input: string): string {
@@ -28,7 +29,8 @@ export function toKebabCase(input: string): string {
  * get the same suffix on every compile, regardless of what else changed elsewhere.
  */
 export function stableSuffix(id: string): string {
-  return createHash('sha1').update(id).digest('hex').slice(0, 6);
+  // Keep historical filenames identical in Node and the browser. This is a label only.
+  return bytesToHex(sha1(utf8ToBytes(id))).slice(0, 6);
 }
 
 export interface NamedNode {

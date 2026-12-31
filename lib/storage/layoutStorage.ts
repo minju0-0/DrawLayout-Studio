@@ -2,7 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { desc, eq, and } from 'drizzle-orm';
-import { db, layouts } from '@/db';
+import { getDb, layouts } from '@/db';
 import type { LayoutASTDocument } from '@/types/ast';
 import { STARTER_TEMPLATES } from '@/lib/templates/starterTemplates';
 
@@ -36,7 +36,9 @@ interface StoredLayoutRecord {
   updatedAt: string;
 }
 
-const DATA_DIR = path.join(process.cwd(), '.data');
+const DATA_DIR = process.env.NODE_ENV === 'test' && process.env.DRAWLAYOUT_TEST_DIR
+  ? process.env.DRAWLAYOUT_TEST_DIR
+  : path.join(process.cwd(), '.data');
 const DATA_FILE = path.join(DATA_DIR, 'layouts.json');
 
 let localStoreMutex = Promise.resolve();
@@ -75,7 +77,7 @@ async function writeLocalStore(records: StoredLayoutRecord[]): Promise<void> {
 
 export async function listLayouts(userId: string, limit = 100): Promise<LayoutSummaryDTO[]> {
   try {
-    const rows = await db
+    const rows = await getDb()
       .select({
         id: layouts.id,
         title: layouts.title,
@@ -125,7 +127,7 @@ export async function listLayouts(userId: string, limit = 100): Promise<LayoutSu
 
 export async function getLayout(id: string, userId: string): Promise<LayoutDetailDTO | null> {
   try {
-    const [row] = await db
+    const [row] = await getDb()
       .select()
       .from(layouts)
       .where(and(eq(layouts.id, id), eq(layouts.userId, userId)))
@@ -174,7 +176,7 @@ export async function createLayout(
   const now = new Date();
 
   try {
-    const [row] = await db
+    const [row] = await getDb()
       .insert(layouts)
       .values({
         id: newId,
@@ -245,7 +247,7 @@ export async function updateLayout(
   const now = new Date();
 
   try {
-    const [row] = await db
+    const [row] = await getDb()
       .update(layouts)
       .set({
         title: document.metadata.title,
@@ -317,7 +319,7 @@ export async function updateLayout(
 
 export async function deleteLayout(id: string, userId: string): Promise<boolean> {
   try {
-    const [deleted] = await db
+    const [deleted] = await getDb()
       .delete(layouts)
       .where(and(eq(layouts.id, id), eq(layouts.userId, userId)))
       .returning({ id: layouts.id });
