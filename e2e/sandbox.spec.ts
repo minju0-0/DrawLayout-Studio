@@ -29,6 +29,17 @@ test('public local compiler edits, restores and exports all targets', async ({ p
   await expect(field).toHaveValue('Build with DrawLayout');
   await page.getByRole('button', { name: 'Diff', exact: true }).click();
   await expect(page.getByText(/1 file changed/)).toBeVisible();
+  const tabMetrics = await page.locator('[aria-label="Compiler output"] .overflow-x-auto button').evaluateAll(buttons =>
+    buttons.map(btn => {
+      const r = btn.getBoundingClientRect();
+      return { left: r.left, right: r.right, clientWidth: btn.clientWidth, scrollWidth: btn.scrollWidth };
+    })
+  );
+  expect(tabMetrics.length).toBeGreaterThan(1);
+  for (let i = 0; i < tabMetrics.length; i++) {
+    expect(tabMetrics[i].scrollWidth).toBeLessThanOrEqual(tabMetrics[i].clientWidth + 2);
+    if (i > 0) expect(tabMetrics[i - 1].right).toBeLessThanOrEqual(tabMetrics[i].left + 1);
+  }
   await page.getByRole('button', { name: 'Code', exact: true }).click();
   await page.getByRole('button', { name: 'Copy', exact: true }).click();
   await expect(page.getByText('Copied', { exact: true })).toBeVisible();
@@ -75,6 +86,9 @@ test('small screens and blocked browser storage', async ({ page }, testInfo) => 
   await expect(page.getByRole('status')).toContainText('Storage unavailable');
   await page.getByLabel('Text content').fill('Mobile preview');
   await expect(page.frameLocator('iframe').getByText('Mobile preview')).toBeVisible();
+  const fileBox = await page.getByLabel('Generated file').boundingBox();
+  const copyBox = await page.getByRole('button', { name: 'Copy', exact: true }).boundingBox();
+  expect(fileBox && copyBox && fileBox.x + fileBox.width <= copyBox.x + 1).toBeTruthy();
   await page.screenshot({ path: testInfo.outputPath('mobile.png'), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

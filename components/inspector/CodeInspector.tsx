@@ -333,7 +333,7 @@ export function CodeInspector({
                 key={file.path}
                 type="button"
                 onClick={() => setActiveFilePath(file.path)}
-                className={`whitespace-nowrap rounded px-2 py-0.5 font-mono text-[11px] transition ${
+                className={`shrink-0 whitespace-nowrap rounded px-2 py-0.5 font-mono text-[11px] transition ${
                   isActive
                     ? 'bg-accent-structure-muted text-accent-structure font-semibold border border-accent-structure/40 shadow-xs'
                     : 'text-text-muted hover:bg-surface-raised hover:text-text-primary border border-transparent'

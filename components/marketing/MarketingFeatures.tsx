@@ -62,7 +62,7 @@ export function MarketingFeatures() {
               </div>
 
               {/* Right: Exact JSX / DOM Output */}
-              <div className="flex-1 bg-[#0D1117] border border-[#30363D] p-3.5 rounded-xs font-mono text-[9.5px] leading-relaxed text-[#C9D1D9] flex flex-col justify-center overflow-x-auto">
+              <div className="flex-1 min-w-0 bg-[#0D1117] border border-[#30363D] p-3.5 rounded-xs font-mono text-[10px] leading-relaxed text-[#C9D1D9] flex flex-col justify-center overflow-x-auto whitespace-pre-wrap break-words">
                 <div><span className="text-[#FF7B72]">&lt;div</span> <span className="text-[#79C0FF]">className</span>=<span className="text-[#A5D6FF]">&quot;flex flex-col justify-between p-3.5 w-[280px] h-[140px] border border-dashed rounded&quot;</span><span className="text-[#FF7B72]">&gt;</span></div>
                 <div className="pl-3"><span className="text-[#FF7B72]">&lt;h4</span> <span className="text-[#79C0FF]">className</span>=<span className="text-[#A5D6FF]">&quot;font-semibold text-sm&quot;</span><span className="text-[#FF7B72]">&gt;</span>Card Title<span className="text-[#FF7B72]">&lt;/h4&gt;</span></div>
                 <div className="pl-3"><span className="text-[#FF7B72]">&lt;p</span> <span className="text-[#79C0FF]">className</span>=<span className="text-[#A5D6FF]">&quot;text-xs text-muted-foreground&quot;</span><span className="text-[#FF7B72]">&gt;</span>Card body description<span className="text-[#FF7B72]">&lt;/p&gt;</span></div>

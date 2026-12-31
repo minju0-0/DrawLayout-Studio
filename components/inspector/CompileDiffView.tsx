@@ -63,7 +63,7 @@ export function CompileDiffView({ previous, current }: CompileDiffViewProps): Re
             : `${changedCount} file${changedCount === 1 ? '' : 's'} changed from baseline`}
         </span>
       </div>
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-border-default bg-surface px-2 py-1.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto border-b border-border-default bg-surface px-2 py-1.5">
         {fileDiffs.map((file) => {
           const isActive = (activeDiff?.path ?? '') === file.path;
           return (
@@ -71,7 +71,7 @@ export function CompileDiffView({ previous, current }: CompileDiffViewProps): Re
               key={file.path}
               type="button"
               onClick={() => setActivePath(file.path)}
-              className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs transition ${
+              className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs transition ${
                 isActive
                   ? 'bg-surface-raised text-text-primary border border-border-strong font-medium'
                   : 'text-text-muted hover:bg-surface-raised hover:text-text-primary'
@@ -110,7 +110,7 @@ export function CompileDiffView({ previous, current }: CompileDiffViewProps): Re
               {activeDiff.lines.map((line, idx) => (
                 <span
                   key={idx}
-                  className={`flex whitespace-pre ${
+                  className={`flex whitespace-pre-wrap break-words ${
                     line.type === 'added'
                       ? 'bg-success/10 text-success'
                       : line.type === 'removed'
