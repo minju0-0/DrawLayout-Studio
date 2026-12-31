@@ -42,7 +42,7 @@ export function MarketingProof() {
                 <div className="w-2.5 h-2.5 rounded-full bg-[#62C554]" />
               </div>
             </div>
-            <div className="bg-[#080B0E] border border-[#262C36] rounded-xs px-6 py-0.5 flex items-center justify-center font-mono text-[10px] text-[#768390]">
+            <div className="bg-[#080B0E] border border-[#262C36] rounded-xs px-3 sm:px-6 py-0.5 flex items-center justify-center font-mono text-[10px] text-[#768390] max-w-[210px] sm:max-w-none truncate">
               drawlayout.studio/studio/canvas-1440
             </div>
             <div className="w-10" />
@@ -59,8 +59,8 @@ export function MarketingProof() {
                 <div className="flex h-5 w-5 items-center justify-center rounded-xs bg-[#F0F3F6] text-[#080B0E]">
                   <Boxes size={12} />
                 </div>
-                <div className="flex items-center gap-2 font-mono text-xs">
-                  <span className="font-semibold text-[#F0F3F6]">landing-hero-v2</span>
+                <div className="flex items-center gap-2 font-mono text-xs min-w-0">
+                  <span className="font-semibold text-[#F0F3F6] whitespace-nowrap truncate">landing-hero-v2</span>
                   <span className="text-[10px] text-[#3FB950] flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#3FB950]" /> Saved
                   </span>

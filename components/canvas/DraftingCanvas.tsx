@@ -90,7 +90,7 @@ export function DraftingCanvas({
         <>
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-6 border-b border-border-subtle bg-canvas/80"
+            className="pointer-events-none hidden sm:block absolute inset-x-0 top-0 z-[1] h-6 border-b border-border-subtle bg-canvas/80"
           >
             <div className="absolute inset-0" style={{ transform: `translateX(${parallaxX}px)` }}>
               {Array.from({ length: xTicks }).map((_, i) => (
@@ -106,7 +106,7 @@ export function DraftingCanvas({
           </div>
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-8 border-r border-border-subtle bg-canvas/80"
+            className="pointer-events-none hidden sm:block absolute inset-y-0 left-0 z-[1] w-8 border-r border-border-subtle bg-canvas/80"
           >
             <div className="absolute inset-0" style={{ transform: `translateY(${parallaxY}px)` }}>
               {Array.from({ length: yTicks }).map((_, i) => (

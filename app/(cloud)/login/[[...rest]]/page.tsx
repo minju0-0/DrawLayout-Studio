@@ -82,7 +82,7 @@ function CustomSignInForm() {
         await setActive({ session: result.createdSessionId });
         router.push('/dashboard');
       } else {
-        console.log('SignIn status:', result.status);
+        setError('Additional verification is required to complete sign in.');
       }
     } catch (err: any) {
       console.error(err);

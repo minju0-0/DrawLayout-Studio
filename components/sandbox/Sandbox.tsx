@@ -16,7 +16,10 @@ import { openTemplate, saveDraft, type Session } from './session';
 import type { FrameworkTarget, LayoutASTDocument, LayoutASTNode } from '@/types/ast';
 import styles from './Sandbox.module.css';
 
-const VectorCanvas = dynamic(() => import('@/components/canvas/VectorCanvas'), { ssr: false });
+const VectorCanvas = dynamic(() => import('@/components/canvas/VectorCanvas'), {
+  ssr: false,
+  loading: () => <p className="flex h-full items-center justify-center text-sm text-[#a6b6c9]">Loading canvas…</p>,
+});
 
 function Canvas() {
   const area = useRef<HTMLDivElement>(null);
@@ -186,15 +189,14 @@ function Workbench({ session, open, cloudEnabled }: {
             <button aria-pressed={!diff} onClick={() => setDiff(false)}>Code</button>
             <button aria-pressed={diff} onClick={() => setDiff(true)}>Diff</button>
           </div>
-          {diff ? <>
-            <p className={styles.caption}>Changes since the original template</p>
+          {diff ? (
             <div className="min-h-0 flex-1"><CompileDiffView previous={original} current={result} /></div>
-          </> : <>
-            <div className={styles.bar}>
+          ) : <>
+            <div className={`${styles.bar} ${styles.fileBar}`}>
               <select aria-label="Generated file" value={active.path} onChange={e => setPath(e.target.value)}>
                 {result.files.map(f => <option key={f.path} value={f.path}>{f.path}</option>)}
               </select>
-              <CopyButton content={active.content} />
+              <div className="shrink-0"><CopyButton content={active.content} /></div>
             </div>
             <div className={styles.code}>
               <CodePane content={active.content} path={active.path} />
