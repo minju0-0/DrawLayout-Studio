@@ -3,9 +3,7 @@ import postgres from 'postgres';
 import * as schema from './schema';
 
 declare global {
-  // eslint-disable-next-line no-var
   var __drizzleSqlClient: ReturnType<typeof postgres> | undefined;
-  // eslint-disable-next-line no-var
   var __drizzleConnectionString: string | undefined;
 }
 
@@ -49,6 +47,14 @@ function getSqlClient(): ReturnType<typeof postgres> {
   return client;
 }
 
-export const db = drizzle(getSqlClient(), { schema });
+// Route modules are evaluated at build time, even on a sandbox-only deployment.
+function connect() {
+  return drizzle(getSqlClient(), { schema });
+}
+
+let database: ReturnType<typeof connect> | undefined;
+export function getDb() {
+  return database ??= connect();
+}
 export { layouts } from './schema';
 export type { LayoutRow, NewLayoutRow } from './schema';

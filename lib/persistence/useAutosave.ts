@@ -75,13 +75,15 @@ export function useAutosave({
   const inFlightRef = useRef<Promise<void> | null>(null);
   const queuedRef = useRef(false);
   const documentRef = useRef(document);
-  documentRef.current = document;
+  useEffect(() => {
+    documentRef.current = document;
+  }, [document]);
 
   // A single save cycle. If a save is already running, mark that another
   // cycle is queued once the current one finishes, and return the *current*
   // in-flight promise so callers can chain off it if desired.
-  const trigger = useCallback((): Promise<void> => {
-    if (!layoutId) return Promise.resolve();
+  const trigger = useCallback(function saveCycle(): Promise<void> {
+    if (!enabled || !layoutId) return Promise.resolve();
 
     if (inFlightRef.current) {
       queuedRef.current = true;
@@ -111,13 +113,13 @@ export function useAutosave({
       inFlightRef.current = null;
       if (queuedRef.current) {
         queuedRef.current = false;
-        await trigger();
+        await saveCycle();
       }
     })();
 
     inFlightRef.current = task;
     return task;
-  }, [layoutId]);
+  }, [enabled, layoutId]);
 
   const saveNow = useCallback(async (): Promise<void> => {
     if (timerRef.current) {

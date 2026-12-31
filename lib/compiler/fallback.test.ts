@@ -246,3 +246,25 @@ describe('Security — XSS and CSS injection sanitization', () => {
     expect(cssFile!.content).not.toContain('body { display: none');
   });
 });
+describe('Target literals and styles', () => {
+  it('keeps duplicate layer names distinct and emits CSS units', () => {
+    const document = structuredClone(COMPILER_FIXTURES[0].document);
+    const [first, second] = document.root.children!;
+    first.name = second.name = 'Label';
+    first.styleProps = { fontSize: 18 };
+    second.styleProps = { fontSize: 22 };
+    const css = compileASTWithFallback(document, 'html-css').files.find(f => f.path === 'styles.css')!;
+    expect(css.content).toContain('font-size: 18px');
+    expect(css.content).toContain('font-size: 22px');
+    expect(css.content).toMatch(/\.label-\w+ \{/);
+  });
+
+  it('preserves literal interpolation markers in user text', () => {
+    const document = structuredClone(COMPILER_FIXTURES[0].document);
+    document.root.children![0].textContent = '$price\n{total}';
+    const output = (target: 'flutter' | 'react-tailwind') =>
+      compileASTWithFallback(document, target).files.map(f => f.content).join('\n');
+    expect(output('flutter')).toContain('\\$price\\n{total}');
+    expect(output('react-tailwind')).toContain('&#123;total&#125;');
+  });
+});

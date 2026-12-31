@@ -1,12 +1,7 @@
 name: Compiler Validation
 
-# Phase 14, Step 14.3 — CI job half of the compiler trust/validation suite.
-# Wires the fixture matrix in `lib/compiler/fixtures.ts`, exercised via
-# `scripts/validate-compiler-output.ts`, into CI so a structurally broken
-# compiler output (tsc / vue-tsc / HTML tag-balance failure) fails the build
-# instead of only surfacing locally. Flutter targets are checked structurally
-# (brace balance + class/build() presence) since no Flutter SDK is installed
-# here — see `validateFlutterStructural` in the script for the rationale.
+permissions:
+  contents: read
 
 on:
   push:
@@ -26,16 +21,18 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "24"
           cache: "npm"
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - run: npm run lint
 
       - name: Typecheck (tsc --noEmit)
         run: npm run typecheck
@@ -46,11 +43,29 @@ jobs:
       - name: Compiler output validation matrix
         run: npm run validate:compiler
 
+      - run: npm run build
+
       - name: Upload failing compiler output (on failure)
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: compiler-validation-output
           path: .compiler-validation/
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: ignore
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: npm ci
+      - run: npm run validate:flutter

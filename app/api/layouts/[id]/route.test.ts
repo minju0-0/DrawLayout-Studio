@@ -2,19 +2,20 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET, PATCH, DELETE } from './route';
 import { auth } from '@clerk/nextjs/server';
-import { db } from '@/db';
+import { getDb } from '@/db';
 
 vi.mock('@clerk/nextjs/server', () => ({
   auth: vi.fn(),
 }));
 
 vi.mock('@/db', () => {
+  const db = {
+    select: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  };
   return {
-    db: {
-      select: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-    },
+    getDb: () => db,
     layouts: {
       id: 'id',
       userId: 'user_id',
@@ -27,6 +28,8 @@ vi.mock('@/db', () => {
     },
   };
 });
+
+const db = getDb();
 
 describe('/api/layouts/[id] route handlers', () => {
   const validUUID = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';

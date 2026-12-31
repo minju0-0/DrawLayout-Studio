@@ -21,20 +21,8 @@ const STORAGE_KEY = 'drawlayout-theme';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
   const [theme, setThemeState] = useState<ThemeMode>('dark');
-  const [mounted, setMounted] = useState(false);
-
   useEffect(() => {
-    setMounted(true);
-    const saved = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
-    if (saved === 'light' || saved === 'dark') {
-      setThemeState(saved);
-      applyTheme(saved);
-    } else {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const initial = prefersDark ? 'dark' : 'dark';
-      setThemeState(initial);
-      applyTheme(initial);
-    }
+    setThemeState(document.documentElement.classList.contains('light') ? 'light' : 'dark');
   }, []);
 
   const applyTheme = (mode: ThemeMode) => {
@@ -52,7 +40,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }): Reac
 
   const setTheme = useCallback((mode: ThemeMode) => {
     setThemeState(mode);
-    localStorage.setItem(STORAGE_KEY, mode);
+    try { localStorage.setItem(STORAGE_KEY, mode); } catch { /* Private browser session. */ }
     applyTheme(mode);
   }, []);
 
@@ -61,7 +49,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }): Reac
   }, [theme, setTheme]);
 
   return (
-    <ThemeContext.Provider value={{ theme: mounted ? theme : 'dark', toggleTheme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   );

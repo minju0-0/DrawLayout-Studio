@@ -381,7 +381,6 @@ function NodeBox({
   onDragEnd,
 }: NodeBoxProps): React.JSX.Element | null {
   const { node } = entry;
-  if (node.hidden) return null;
 
   const isFreehand = node.type === 'freehand';
   const isFrame = node.type === 'frame';
@@ -409,6 +408,8 @@ function NodeBox({
     },
     [activeTool, isInteractive, node.id, onEraseNode, onSelect]
   );
+
+  if (node.hidden) return null;
 
   // Freehand nodes render purely as vector strokes, selectable and draggable on canvas
   if (isFreehand) {
@@ -665,7 +666,7 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
   const isMarqueeing = useRef(false);
   const isPanning = useRef(false);
   const panStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const isSpacePressed = useRef(false);
+  const [isSpacePressed, setSpacePressed] = useState(false);
   const isDrawingInsert = useRef(false);
   const drawInsertStart = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
@@ -724,7 +725,7 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
   // Space key pan navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !isSpacePressed.current) {
+      if (e.code === 'Space' && !e.repeat) {
         const target = e.target as HTMLElement | null;
         if (
           target &&
@@ -735,12 +736,12 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
             target.isContentEditable)
         )
           return;
-        isSpacePressed.current = true;
+        setSpacePressed(true);
       }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') isSpacePressed.current = false;
+      if (e.code === 'Space') setSpacePressed(false);
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -775,7 +776,7 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
 
       const evt = e.evt as MouseEvent;
       const isMiddleClick = evt.button === 1;
-      const isHandTool = activeTool === 'hand' || isSpacePressed.current;
+      const isHandTool = activeTool === 'hand' || isSpacePressed;
 
       if (isMiddleClick || isHandTool) {
         isPanning.current = true;
@@ -807,7 +808,7 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
       marqueeRef.current = { start: pos, current: pos };
       setMarquee(marqueeRef.current);
     },
-    [activeTool, pendingInsertType]
+    [activeTool, isSpacePressed, pendingInsertType]
   );
 
   const handleStageMouseMove = useCallback(
@@ -1298,7 +1299,7 @@ export function VectorCanvas({ width, height, className }: VectorCanvasProps): R
       onDrop={handleHtml5Drop}
       className={cn(
         'relative h-full w-full select-none overflow-hidden bg-app',
-        activeTool === 'hand' || isSpacePressed.current
+        activeTool === 'hand' || isSpacePressed
           ? 'cursor-grab active:cursor-grabbing'
           : pendingInsertType || activeTool === 'pen'
             ? 'cursor-crosshair'

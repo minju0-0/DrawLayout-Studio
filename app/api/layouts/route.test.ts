@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET, POST } from './route';
 import { auth } from '@clerk/nextjs/server';
-import { db } from '@/db';
+import { getDb } from '@/db';
 import { STARTER_TEMPLATES } from '@/lib/templates/starterTemplates';
 import { parseLayoutASTDocumentOrThrow } from '@/lib/validations/ast';
 
@@ -11,11 +11,12 @@ vi.mock('@clerk/nextjs/server', () => ({
 }));
 
 vi.mock('@/db', () => {
+  const db = {
+    select: vi.fn(),
+    insert: vi.fn(),
+  };
   return {
-    db: {
-      select: vi.fn(),
-      insert: vi.fn(),
-    },
+    getDb: () => db,
     layouts: {
       id: 'id',
       userId: 'user_id',
@@ -28,6 +29,8 @@ vi.mock('@/db', () => {
     },
   };
 });
+
+const db = getDb();
 
 describe('/api/layouts route handlers', () => {
   beforeEach(() => {
