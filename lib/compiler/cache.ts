@@ -12,8 +12,7 @@ export interface CacheEntry {
   cachedAt: number;
 }
 
-// Process-lifetime singleton. Section 7's "no premature infra" stance applies here too —
-// swap for Redis/Upstash only if the app ever runs multi-instance and cross-instance hits matter.
+// Per warm instance. Cold starts reset entries and separate instances never share hits.
 const compileCache = new Map<string, CacheEntry>();
 
 function stableStringify(value: unknown): string {
@@ -29,14 +28,13 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/**
- * Hashes only the parts of the document that can affect compiled output.
- * Deliberately excludes `metadata.{title,description,createdAt,updatedAt}` — those
- * mutate on every autosave without changing structure, tokens, or components, and
- * including them would make every recompile a guaranteed cache miss.
- */
+// Titles appear in HTML and descriptions reach the model. Exclude only timestamps.
 export function computeASTHash(ast: LayoutASTDocument, target: FrameworkTarget): string {
   const hashableAst = {
+    version: ast.version,
+    title: ast.metadata.title,
+    description: ast.metadata.description,
+    framework: ast.metadata.targetFramework,
     tokens: ast.tokens,
     components: ast.components,
     root: ast.root,

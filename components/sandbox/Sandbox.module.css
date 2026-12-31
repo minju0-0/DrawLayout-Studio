@@ -1,0 +1,104 @@
+.shell {
+  color-scheme: dark;
+  --color-surface-modal: #0c1118;
+  --color-text-primary: #edf3fb;
+  --color-text-disabled: #8695a9;
+  --line: #29333f;
+  background: #0b1017;
+  color: #eaf0f8;
+  min-height: 100dvh;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+}
+.header, .actions, .brand, .bar, .fields, .shell button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+  background: #101720;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.brand { font-size: 17px; font-weight: 650; letter-spacing: -.04em; }
+.brand svg { color: #6db2ff; }
+.header h1 { border-left: 1px solid #435063; padding-left: 16px; }
+.status, .caption, .fields label, .actions a { color: #a6b6c9; font-size: 13px; }
+.actions { margin-left: auto; flex-wrap: wrap; }
+.actions a { margin-right: 12px; text-decoration: underline; text-underline-offset: 4px; }
+.shell button, .shell select, .shell input {
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: #e2e9f3;
+  background: #18212d;
+  border: 1px solid #405065;
+}
+.shell button, .shell select { cursor: pointer; }
+.shell button { white-space: nowrap; font-weight: 500; justify-content: center; }
+.shell button:disabled { cursor: default; opacity: .48; }
+.shell button:enabled:hover, .shell select:hover { background: #233146; border-color: #71839a; }
+.shell button:enabled:active { transform: translateY(1px); }
+.shell :focus-visible { outline: 2px solid #83c1ff; outline-offset: 2px; }
+.shell button[aria-pressed="true"] { background: #15355c; color: #a8d4ff; border-color: #3878be; }
+.shell .primary, .shell .primary:enabled:hover { background: #8ac4ff; color: #0b192c; border-color: transparent; font-weight: 650; }
+.shell .primary:enabled:hover { background: #b1d8ff; }
+.panes { flex: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.design, .output { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.design { border-right: 1px solid var(--line); }
+.bar, .fields, .caption { border-bottom: 1px solid var(--line); background: #111822; padding: 10px 16px; }
+.bar { flex-wrap: wrap; }
+.bar select { flex: 1; }
+.bar button { border-color: transparent; background: transparent; }
+.bar button:last-child { margin-left: auto; }
+.output .bar button:last-child { margin-left: 0; }
+.output .bar:nth-child(2) select { font: 12px var(--font-geist-mono), monospace; }
+.stage { flex: 1; min-height: 340px; overflow: hidden; padding: 14px; background: radial-gradient(#263345 1px, transparent 1px) 0 0/18px 18px; }
+.fields { align-items: end; padding-block: 18px; gap: 14px; border-top: 1px solid var(--line); }
+.fields label { display: grid; min-width: 0; flex: 1; gap: 6px; }
+.fields label + label { flex: 1.6; }
+.fields input, .fields select { width: 100%; font-size: 14px; }
+.caption { font-family: var(--font-geist-mono), monospace; border-top: 1px solid var(--line); }
+.shell [role="alert"] { padding: 10px 16px; color: #ffb7ac; }
+@media (min-width: 980px) {
+  .shell { height: 100dvh; min-height: 680px; }
+  .panes { min-height: 0; grid-template-rows: minmax(0, 1fr); }
+}
+@media (max-width: 979px) {
+  .panes { display: block; }
+  .stage { flex: none; height: 510px; }
+  .output { height: 610px; }
+  .design { border: 0; }
+}
+@media (max-width: 660px) {
+  .header, .bar, .fields { padding: 10px 12px; gap: 6px; }
+  .header h1 { padding-left: 8px; }
+  .actions { margin: 0; width: 100%; justify-content: space-between; }
+  .status { margin-left: auto; font-size: 11px; }
+  .shell button, .shell select, .shell input { min-height: 44px; padding: 6px; font-size: 13px; }
+  .bar select { min-width: 125px; }
+  .fields { display: grid; }
+  .fields input { font-size: 16px; }
+  .stage { padding: 4px; }
+}
+
+.code { min-height: 0; flex: 1; }
+.code code > span:first-child { display: none; }
+.code code > span:last-child { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.code code > span:last-child > span { counter-increment: row; padding-left: 3ch; position: relative; }
+.code code > span:last-child > span::before {
+  position: absolute;
+  left: 0;
+  content: counter(row);
+  color: #8695a9;
+  user-select: none;
+}
+.inspector { background: #101720; border-top: 1px solid var(--line); max-height: 40%; overflow: auto; }
+.inspector summary { cursor: pointer; position: sticky; top: 0; background: #161f2b; padding: 10px 16px; color: #a8d4ff; }
+.inspector pre { font: 13px/1.6 var(--font-geist-mono), monospace; color: #c2d1e3; padding: 10px 18px; }

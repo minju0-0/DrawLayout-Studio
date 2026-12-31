@@ -34,6 +34,14 @@ export function diffLines(oldText: string, newText: string): DiffLine[] {
   const newLines = splitLines(newText);
   const m = oldLines.length;
   const n = newLines.length;
+  // Limit browser memory on large generated files. Represent a large edit as
+  // a complete removal/addition, preserving every line without a quadratic table.
+  if (m * n > 1_000_000) {
+    return [
+      ...oldLines.map((content, i) => ({ type: 'removed' as const, content, oldLineNumber: i + 1, newLineNumber: null })),
+      ...newLines.map((content, i) => ({ type: 'added' as const, content, oldLineNumber: null, newLineNumber: i + 1 })),
+    ];
+  }
   const lcs: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
   for (let i = m - 1; i >= 0; i--) {
     for (let j = n - 1; j >= 0; j--) {

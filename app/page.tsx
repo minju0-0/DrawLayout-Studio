@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function Home(): Promise<React.JSX.Element> {
   return (
     <div className="min-h-screen bg-canvas text-text-primary selection:bg-accent-structure selection:text-white flex flex-col">
-      <MarketingNav />
+      <MarketingNav cloudEnabled={Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY)} />
       <main className="flex-1">
         <MarketingHero />
         <MarketingFeatures />

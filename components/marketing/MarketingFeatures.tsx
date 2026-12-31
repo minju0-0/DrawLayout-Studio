@@ -11,7 +11,7 @@ export function MarketingFeatures() {
             Capabilities
           </span>
           <h2 className="text-3xl tracking-tight text-text-primary font-medium">
-            Engineered for precision.
+            From layers to source files.
           </h2>
         </div>
 
@@ -24,9 +24,9 @@ export function MarketingFeatures() {
               01 // Deterministic Output
             </div>
             <div className="flex flex-col gap-4 max-w-[540px]">
-              <h3 className="text-xl text-text-primary font-medium">One-to-one compilation.</h3>
+              <h3 className="text-xl text-text-primary font-medium">Repeatable output.</h3>
               <p className="text-sm text-text-secondary leading-relaxed">
-                What you draw is mathematically mapped to its exact structural counterpart in DOM or Native views. No fuzzy translations, no absolute positioning hacks. Flexbox and Grid rules are generated precisely as specified.
+                Yoga resolves positions on the canvas. Each exporter reads the same layout tree, so the same document and target produce the same files.
               </p>
             </div>
 
@@ -58,7 +58,7 @@ export function MarketingFeatures() {
               <div className="flex md:flex-col items-center justify-center gap-1 font-mono text-[9px] text-text-muted px-1 select-none">
                 <span className="hidden md:inline">→</span>
                 <span className="md:hidden">↓</span>
-                <span className="text-[8px] tracking-wider uppercase">1:1</span>
+                <span className="text-[8px] tracking-wider uppercase">JSX</span>
               </div>
 
               {/* Right: Exact JSX / DOM Output */}
@@ -79,9 +79,9 @@ export function MarketingFeatures() {
               02 // Tokens
             </div>
             <div className="flex flex-col gap-4">
-              <h3 className="text-xl text-text-primary font-medium">Theme aware by default.</h3>
+              <h3 className="text-xl text-text-primary font-medium">Design tokens.</h3>
               <p className="text-sm text-text-secondary leading-relaxed">
-                Colors, spacing, and typography resolve directly to your existing design tokens.
+                Keep values in the layout document. The HTML exporter writes CSS custom properties, and Flutter emits a token class.
               </p>
             </div>
             <div className="mt-auto pt-8 flex flex-col gap-2 font-mono text-xs text-text-secondary">
@@ -106,10 +106,10 @@ export function MarketingFeatures() {
               <div className="font-mono text-[10px] uppercase tracking-widest text-text-muted border-b border-border-default pb-4 mb-6">
                 03 // Universal Target
               </div>
-              <h3 className="text-xl text-text-primary font-medium">Any framework.</h3>
+              <h3 className="text-xl text-text-primary font-medium">Five export targets.</h3>
             </div>
             <p className="text-sm text-text-secondary leading-relaxed max-w-[600px]">
-              Export the same wireframe into React components, Vue SFCs, Svelte files, or plain HTML. The output conforms to the idiomatic conventions of the target framework automatically.
+              Choose React with Tailwind or CSS Modules, Vue 3 single-file components, Flutter widgets, or HTML and CSS. Each ZIP includes the source files and identifies the entry point.
             </p>
           </div>
 

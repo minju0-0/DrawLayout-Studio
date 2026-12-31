@@ -37,6 +37,12 @@ const sampleOutput: CompilerLLMOutput = {
 };
 
 describe('computeASTHash', () => {
+  it('invalidates HTML when the document title changes', () => {
+    const renamed = doc();
+    renamed.metadata.title = 'Second layout';
+    expect(computeASTHash(renamed, 'html-css')).not.toBe(computeASTHash(doc(), 'html-css'));
+  });
+
   it('is stable across repeated calls on an identical document', () => {
     const a = computeASTHash(doc(), 'react-tailwind');
     const b = computeASTHash(doc(), 'react-tailwind');

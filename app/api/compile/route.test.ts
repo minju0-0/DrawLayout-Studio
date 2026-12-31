@@ -1,3 +1,6 @@
+import { MAX_BODY_BYTES } from '@/lib/validations/request';
+import { MAX_AST_DEPTH, MAX_AST_NODES } from '@/lib/validations/budget';
+import { COMPILER_FIXTURES } from '@/lib/compiler/fixtures';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { POST, GET } from './route';
@@ -104,5 +107,42 @@ describe('/api/compile route handler', () => {
     expect(fullText).toContain('event: done');
     expect(fullText).toContain('"source":"fallback"');
     expect(fullText).toContain('submit-btn');
+  });
+});
+
+describe('Compilation budgets', () => {
+  function send(body: string, headers?: HeadersInit) {
+    vi.mocked(auth).mockResolvedValue({ userId: 'budget-test' } as Awaited<ReturnType<typeof auth>>);
+    return POST(new NextRequest('http://localhost/api/compile', { method: 'POST', headers, body }));
+  }
+
+  it('rejects an oversized declared length', async () => {
+    expect((await send('{}', { 'Content-Length': String(MAX_BODY_BYTES + 1) })).status).toBe(413);
+  });
+
+  it('counts actual UTF-8 bytes even with a misleading length', async () => {
+    const body = JSON.stringify({ document: 'é'.repeat(MAX_BODY_BYTES / 2) });
+    expect((await send(body, { 'Content-Length': '20' })).status).toBe(413);
+  });
+
+  it('rejects wide documents before schema validation', async () => {
+    const document = structuredClone(COMPILER_FIXTURES[0].document);
+    document.root.children = Array.from({ length: MAX_AST_NODES }, (_, n) => ({
+      ...document.root.children![0], id: String(n),
+    }));
+    const response = await send(JSON.stringify({ document }));
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toMatch(/node count/);
+  });
+
+  it('checks deep component trees too', async () => {
+    const document = structuredClone(COMPILER_FIXTURES[6].document);
+    for (let i = 0; i <= MAX_AST_DEPTH; i++) {
+      const root = document.components[0].root;
+      document.components[0].root = { ...root, id: String(i), children: [root] };
+    }
+    const response = await send(JSON.stringify({ document }));
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toMatch(/depth/);
   });
 });

@@ -11,7 +11,8 @@
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "validate:flutter": "tsx scripts/validate-compiler-output.ts --flutter && cd .compiler-validation/flutter && flutter pub get && flutter analyze --no-pub --no-fatal-infos"
+    "validate:flutter": "tsx scripts/validate-compiler-output.ts --flutter && cd .compiler-validation/flutter && flutter pub get && flutter analyze --no-pub --no-fatal-infos",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.39.6",

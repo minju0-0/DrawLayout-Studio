@@ -51,7 +51,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'saas-hero',
     name: 'SaaS Landing Hero',
-    description: 'Responsive header navigation, bold headline text, CTA button cluster, and mockup visual container.',
+    description: 'Landing page with navigation, a headline and two calls to action.',
     category: 'Landing',
     thumbnailIcon: '🚀',
     createDocument: () => {
@@ -86,14 +86,14 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
               type: 'text',
               name: 'Brand Logo',
               layoutProps: { display: 'block', width: 'auto', height: 'auto' },
-              textContent: 'DrawLayout Studio', styleProps: { fontSize: 16, fontWeight: 'bold', color: '#388BFD' },
+              textContent: 'DrawLayout Studio', styleProps: { fontSize: 16, fontWeight: 'bold', color: '#74baff' },
             },
             {
               id: crypto.randomUUID(),
               type: 'button',
               name: 'Sign In CTA',
               layoutProps: { display: 'flex', direction: 'row', width: 90, height: 32 },
-              textContent: 'Sign In', styleProps: { backgroundColor: '#388BFD', color: '#FFFFFF', borderRadius: 4, fontWeight: 'semibold' },
+              textContent: 'Sign In', styleProps: { backgroundColor: '#2362c3', color: '#FFFFFF', borderRadius: 4, fontWeight: 'semibold' },
             },
           ],
         },
@@ -109,7 +109,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
             gap: 16,
             width: 'full',
             height: 'auto',
-            padding: 48,
+            padding: 24,
           },
           children: [
             {
@@ -117,14 +117,14 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
               type: 'text',
               name: 'Hero Headline',
               layoutProps: { display: 'block', width: 'auto', height: 'auto' },
-              textContent: 'Design fast. Ship production code.', styleProps: { fontSize: 32, fontWeight: 'bold', color: '#F0F3F6', textAlign: 'center' },
+              textContent: 'One layout. Five exports.', styleProps: { fontSize: 32, fontWeight: 'bold', color: '#F0F3F6', textAlign: 'center' },
             },
             {
               id: crypto.randomUUID(),
               type: 'text',
               name: 'Hero Subtitle',
               layoutProps: { display: 'block', width: 'auto', height: 'auto' },
-              textContent: 'The deterministic CAD canvas that translates layouts directly to React, Vue, and Flutter.', styleProps: { fontSize: 14, color: '#7D8B99', textAlign: 'center' },
+              textContent: 'Start with a wireframe, then take the code into your project.', styleProps: { fontSize: 14, color: '#a9b8ce', textAlign: 'center' },
             },
             {
               id: ctaRowId,
@@ -145,7 +145,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
                   type: 'button',
                   name: 'Primary CTA',
                   layoutProps: { display: 'flex', direction: 'row', width: 140, height: 40 },
-                  textContent: 'Start Building', styleProps: { backgroundColor: '#388BFD', color: '#FFFFFF', borderRadius: 4, fontWeight: 'bold' },
+                  textContent: 'Start Building', styleProps: { backgroundColor: '#2362c3', color: '#FFFFFF', borderRadius: 4, fontWeight: 'bold' },
                 },
                 {
                   id: crypto.randomUUID(),
@@ -187,6 +187,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
           },
           styleProps: {
             backgroundColor: '#0B0F14',
+            minHeight: '100vh',
           },
           children,
         },
@@ -232,7 +233,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
               layoutProps: { display: 'flex', direction: 'column', gap: 6, padding: 16, width: 'full', height: 'auto' },
               styleProps: { backgroundColor: '#18222D', borderRadius: 4, borderColor: '#388BFD' },
               children: [
-                { id: crypto.randomUUID(), type: 'text', name: 'Label', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'TOTAL REVENUE', styleProps: { fontSize: 11, color: '#388BFD', fontWeight: 'semibold' } },
+                { id: crypto.randomUUID(), type: 'text', name: 'Label', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'TOTAL REVENUE', styleProps: { fontSize: 11, color: '#74baff', fontWeight: 'semibold' } },
                 { id: crypto.randomUUID(), type: 'text', name: 'Value', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: '$84,230', styleProps: { fontSize: 24, fontWeight: 'bold', color: '#FFFFFF' } },
               ],
             },
@@ -243,7 +244,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
               layoutProps: { display: 'flex', direction: 'column', gap: 6, padding: 16, width: 'full', height: 'auto' },
               styleProps: { backgroundColor: '#121820', borderRadius: 4, borderColor: '#202D3D' },
               children: [
-                { id: crypto.randomUUID(), type: 'text', name: 'Label', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'ACTIVE USERS', styleProps: { fontSize: 11, color: '#7D8B99' } },
+                { id: crypto.randomUUID(), type: 'text', name: 'Label', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'ACTIVE USERS', styleProps: { fontSize: 11, color: '#a9b8ce' } },
                 { id: crypto.randomUUID(), type: 'text', name: 'Value', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: '12,450', styleProps: { fontSize: 24, fontWeight: 'bold', color: '#D29922' } },
               ],
             },
@@ -254,7 +255,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
               layoutProps: { display: 'flex', direction: 'column', gap: 6, padding: 16, width: 'full', height: 'auto' },
               styleProps: { backgroundColor: '#121820', borderRadius: 4, borderColor: '#202D3D' },
               children: [
-                { id: crypto.randomUUID(), type: 'text', name: 'Label', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'CONVERSION RATE', styleProps: { fontSize: 11, color: '#7D8B99' } },
+                { id: crypto.randomUUID(), type: 'text', name: 'Label', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'CONVERSION RATE', styleProps: { fontSize: 11, color: '#a9b8ce' } },
                 { id: crypto.randomUUID(), type: 'text', name: 'Value', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: '4.8%', styleProps: { fontSize: 24, fontWeight: 'bold', color: '#3FB950' } },
               ],
             },
@@ -299,6 +300,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
           },
           styleProps: {
             backgroundColor: '#0B0F14',
+            minHeight: '100vh',
           },
           children,
         },
@@ -336,8 +338,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
             backgroundColor: '#121820',
           },
           children: [
-            { id: crypto.randomUUID(), type: 'text', name: 'Brand Title', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'DrawLayout Studio', styleProps: { fontSize: 24, fontWeight: 'bold', color: '#388BFD' } },
-            { id: crypto.randomUUID(), type: 'text', name: 'Brand Tagline', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'Deterministic CAD to Production Code Synthesis.', styleProps: { fontSize: 13, color: '#7D8B99', textAlign: 'center' } },
+            { id: crypto.randomUUID(), type: 'text', name: 'Brand Title', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'DrawLayout Studio', styleProps: { fontSize: 24, fontWeight: 'bold', color: '#74baff' } },
+            { id: crypto.randomUUID(), type: 'text', name: 'Brand Tagline', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'Save your layouts and pick up where you left off.', styleProps: { fontSize: 13, color: '#a9b8ce', textAlign: 'center' } },
           ],
         },
         {
@@ -356,12 +358,13 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
           },
           styleProps: {
             backgroundColor: '#0B0F14',
+            minHeight: '100vh',
           },
           children: [
             { id: crypto.randomUUID(), type: 'text', name: 'Form Heading', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'Welcome back', styleProps: { fontSize: 18, fontWeight: 'bold', color: '#F0F3F6' } },
             { id: crypto.randomUUID(), type: 'input', name: 'Email Input', layoutProps: { display: 'block', width: 260, height: 36 }, styleProps: { placeholder: 'name@work.com', borderRadius: 4 } },
             { id: crypto.randomUUID(), type: 'input', name: 'Password Input', layoutProps: { display: 'block', width: 260, height: 36 }, styleProps: { placeholder: '••••••••', inputType: 'password', borderRadius: 4 } },
-            { id: crypto.randomUUID(), type: 'button', name: 'Submit Button', layoutProps: { display: 'flex', direction: 'row', width: 260, height: 36 }, textContent: 'Sign In', styleProps: { backgroundColor: '#388BFD', color: '#FFFFFF', borderRadius: 4, fontWeight: 'bold' } },
+            { id: crypto.randomUUID(), type: 'button', name: 'Submit Button', layoutProps: { display: 'flex', direction: 'row', width: 260, height: 36 }, textContent: 'Sign In', styleProps: { backgroundColor: '#2362c3', color: '#FFFFFF', borderRadius: 4, fontWeight: 'bold' } },
           ],
         },
       ];
@@ -389,6 +392,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
           },
           styleProps: {
             backgroundColor: '#0B0F14',
+            minHeight: '100vh',
           },
           children,
         },

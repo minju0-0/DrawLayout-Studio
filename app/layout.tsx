@@ -9,7 +9,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'DrawLayout Studio',
-  description: 'Multi-modal layout synthesis engine — canvas to production code.',
+  description: 'Draw a wireframe and compile it locally to React, Vue, Flutter or HTML/CSS. No account or AI key required.',
 };
 
 const themeScript = `

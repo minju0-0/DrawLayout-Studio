@@ -92,14 +92,17 @@ function useHighlightedLines(content: string, path: string | null): HighlightSta
   }, [content, path]);
   return state;
 }
-function CopyButton({ content }: { content: string }): React.JSX.Element {
+export function CopyButton({ content }: { content: string }): React.JSX.Element {
   const [copied, setCopied] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const handleCopy = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(content);
+      setBlocked(false);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
+      setBlocked(true);
     }
   };
   return (
@@ -109,11 +112,11 @@ function CopyButton({ content }: { content: string }): React.JSX.Element {
       className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-white/70 transition-colors hover:bg-white/10 hover:text-white"
     >
       {copied ? <Check size={13} /> : <Copy size={13} />}
-      {copied ? 'Copied' : 'Copy'}
+      {blocked ? 'Copy unavailable' : copied ? 'Copied' : 'Copy'}
     </button>
   );
 }
-function CodePane({
+export function CodePane({
   content,
   path,
   highlightRange,

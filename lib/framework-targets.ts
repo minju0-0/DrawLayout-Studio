@@ -18,7 +18,7 @@ export const FRAMEWORK_ORDER: FrameworkTarget[] = [
 
 export const FRAMEWORK_LABELS: Record<FrameworkTarget, string> = {
   'react-tailwind': 'React + Tailwind',
-  'react-css-modules': 'React + CSS',
+  'react-css-modules': 'React + CSS Modules',
   'vue-sfc': 'Vue 3 SFC',
   flutter: 'Flutter',
   'html-css': 'HTML/CSS',

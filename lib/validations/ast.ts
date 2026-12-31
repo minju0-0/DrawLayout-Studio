@@ -1,3 +1,4 @@
+import { layoutBudgetError, MAX_AST_DEPTH } from './budget';
 import { z } from 'zod';
 import type {
   ASTNodeType,
@@ -196,7 +197,6 @@ export const layoutConstraintsSchema = z
   .strict();
 export const sizingModeSchema = z.enum(['fixed', 'hug', 'fill']);
 
-const MAX_AST_DEPTH = 64;
 export type LayoutASTNodeInput = z.infer<typeof layoutASTNodeSchema>;
 export const layoutASTNodeSchema: z.ZodType<LayoutASTNode> = z.lazy(() =>
   z
@@ -489,6 +489,8 @@ export type ASTParseResult =
       structuralIssues: ASTStructuralValidationIssue[];
     };
 export function parseLayoutASTDocument(input: unknown): ASTParseResult {
+  const error = layoutBudgetError(input);
+  if (error) return { success: false, error, structuralIssues: [{ path: 'root', message: error }] };
   const result = layoutASTDocumentSchema.safeParse(input);
   if (!result.success) {
     return {
