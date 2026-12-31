@@ -1,3 +1,5 @@
+import { parseLayoutASTDocumentOrThrow } from '@/lib/validations/ast';
+import { COMPILER_FIXTURES } from '@/lib/compiler/fixtures';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useCanvasStore } from './useCanvasStore';
 
@@ -199,5 +201,59 @@ describe('store/useCanvasStore', () => {
     // Calling undo must be a no-op and NOT restore Document 1
     useCanvasStore.getState().undo();
     expect(useCanvasStore.getState().document.metadata.title).toBe('Document 2');
+  });
+});
+
+describe('Canvas history and clipboard', () => {
+  const state = useCanvasStore.getState;
+  beforeEach(() => {
+    state().loadDocument(COMPILER_FIXTURES[0].document);
+  });
+
+  it('undoes and redoes edits and discards the redo branch after another edit', () => {
+    const original = state().document.metadata.title;
+    state().renameLayout('First');
+    state().undo();
+    expect(state().document.metadata.title).toBe(original);
+    state().redo();
+    expect(state().document.metadata.title).toBe('First');
+    state().undo();
+    state().renameLayout('Second');
+    expect(state().canRedo()).toBe(false);
+    state().redo();
+    expect(state().document.metadata.title).toBe('Second');
+  });
+
+  it('pastes a sibling even when the first child is a leaf and clears stale selection on undo', () => {
+    const source = state().document.root.children![0];
+    state().selectNode(source.id);
+    state().copySelected();
+    const [id] = state().pasteSelected();
+    const children = state().document.root.children!;
+    expect(children).toHaveLength(3);
+    expect(children[2]).toEqual({ ...source, id });
+    expect(id).not.toBe(source.id);
+    expect(parseLayoutASTDocumentOrThrow(state().document).root).toEqual(state().document.root);
+    state().undo();
+    expect(state().selectedNodeId).toBeNull();
+    expect(state().selectedNodeIds.size).toBe(0);
+    state().redo();
+    expect(state().document.root.children![2].id).toBe(id);
+  });
+
+  it('regenerates all identifiers in a pasted subtree and leaves the original intact', () => {
+    state().loadDocument(COMPILER_FIXTURES[2].document);
+    const { root } = state().document;
+    const card = root.children![0];
+    state().selectNode(card.id);
+    state().copySelected();
+    state().selectNode(root.id);
+    const [id] = state().pasteSelected();
+    const copy = state().document.root.children!.find(node => node.id === id)!;
+    expect(copy.id).not.toBe(card.id);
+    expect(copy.children![0].id).not.toBe(card.children![0].id);
+    state().updateNodeContent(copy.children![0].id, 'Edited');
+    expect(state().document.root.children![0]).toEqual(card);
+    expect(parseLayoutASTDocumentOrThrow(state().document)).toEqual(state().document);
   });
 });

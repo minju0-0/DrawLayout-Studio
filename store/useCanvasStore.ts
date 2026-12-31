@@ -14,7 +14,7 @@ import type {
   LayoutASTNode,
   LayoutProps,
 } from '@/types/ast';
-import { LEAF_NODE_TYPES } from '@/types/ast';
+import { isContainerNode, LEAF_NODE_TYPES } from '@/types/ast';
 import { parseLayoutASTDocument } from '@/lib/validations/ast';
 import {
   DEFAULT_SIMPLIFY_EPSILON,
@@ -684,9 +684,9 @@ export const useCanvasStore = create<CanvasState>()(
               ? findNode(root, targetParentId)
               : null;
             const parent =
-              targetParent && !LEAF_NODE_TYPES.includes(targetParent.type)
+              targetParent && isContainerNode(targetParent)
                 ? targetParent
-                : root.children?.[0] ?? root;
+                : root.children?.find(node => node.type === 'frame') ?? root;
 
             if (!parent.children) parent.children = [];
 
@@ -1021,10 +1021,11 @@ export const useCanvasStore = create<CanvasState>()(
             const targetParent = draft.selectedNodeId
               ? findNode(draft.document.root, draft.selectedNodeId)
               : null;
-            const parent =
-              targetParent && !(LEAF_NODE_TYPES as ASTNodeType[]).includes(targetParent.type)
-                ? targetParent
-                : draft.document.root.children?.[0] ?? draft.document.root;
+            // A leaf gets a sibling. The first child of a template may itself be a leaf.
+            const root = draft.document.root;
+            const parent = targetParent
+              ? isContainerNode(targetParent) ? targetParent : findParent(root, targetParent.id) ?? root
+              : root.children?.find(node => node.type === 'frame') ?? root;
 
             if (!parent.children) parent.children = [];
 
@@ -1807,6 +1808,8 @@ export const useCanvasStore = create<CanvasState>()(
             state.history.future.unshift(snapshot(state.document));
             if (state.history.future.length > MAX_HISTORY) state.history.future.pop();
             state.document = previous;
+            state.selectedNodeIds = new Set([...state.selectedNodeIds].filter(id => findNode(previous.root, id)));
+            if (state.selectedNodeId && !state.selectedNodeIds.has(state.selectedNodeId)) state.selectedNodeId = null;
           },
           false,
           'canvas/undo'
@@ -1820,6 +1823,8 @@ export const useCanvasStore = create<CanvasState>()(
             state.history.past.push(snapshot(state.document));
             if (state.history.past.length > MAX_HISTORY) state.history.past.shift();
             state.document = next;
+            state.selectedNodeIds = new Set([...state.selectedNodeIds].filter(id => findNode(next.root, id)));
+            if (state.selectedNodeId && !state.selectedNodeIds.has(state.selectedNodeId)) state.selectedNodeId = null;
           },
           false,
           'canvas/redo'

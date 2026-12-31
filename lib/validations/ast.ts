@@ -453,7 +453,7 @@ export const layoutASTMetadataSchema = z
   .strict();
 export const layoutASTDocumentSchema = z
   .object({
-    version: z.string().regex(/^\d+\.\d+\.\d+$/, 'Version must be semver (x.y.z).'),
+    version: z.literal('1.0.0'),
     metadata: layoutASTMetadataSchema,
     tokens: designTokensSchema,
     components: z.array(componentDefinitionSchema),
@@ -488,10 +488,20 @@ export type ASTParseResult =
       error: string;
       structuralIssues: ASTStructuralValidationIssue[];
     };
+// Only normalize the lossless v1 case. Never infer an unknown version or silently
+// drop component references. Structural validation still checks every instance.
+function normalizeDocument(input: unknown): unknown {
+  if (input && typeof input === 'object' && 'version' in input &&
+      input.version === '1.0.0' && !('components' in input)) {
+    return { ...input, components: [] };
+  }
+  return input;
+}
+
 export function parseLayoutASTDocument(input: unknown): ASTParseResult {
   const error = layoutBudgetError(input);
   if (error) return { success: false, error, structuralIssues: [{ path: 'root', message: error }] };
-  const result = layoutASTDocumentSchema.safeParse(input);
+  const result = layoutASTDocumentSchema.safeParse(normalizeDocument(input));
   if (!result.success) {
     return {
       success: false,
