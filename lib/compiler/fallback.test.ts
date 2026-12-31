@@ -11,7 +11,7 @@ function joinedContent(files: CompiledFile[]): string {
   return files.map((f) => f.content).join('\n---\n');
 }
 const doc = fixture('responsive-component-instances');
-describe('Step 13.6 — responsive + component-instance interaction (react-tailwind)', () => {
+describe('responsive + component-instance interaction (react-tailwind)', () => {
   const { files } = compileASTWithFallback(doc, 'react-tailwind');
   const all = joinedContent(files);
   it('emits the definition root\'s own sm: responsive classes (definition-level responsiveness)', () => {
@@ -40,7 +40,7 @@ describe('Step 13.6 — responsive + component-instance interaction (react-tailw
     }
   });
 });
-describe('Step 13.6 — responsive + component-instance interaction (react-css-modules)', () => {
+describe('responsive + component-instance interaction (react-css-modules)', () => {
   const { files } = compileASTWithFallback(doc, 'react-css-modules');
   const cssFiles = files.filter((f) => f.path.endsWith('.module.css'));
   const allCSS = joinedContent(cssFiles);
@@ -56,7 +56,7 @@ describe('Step 13.6 — responsive + component-instance interaction (react-css-m
     expect(allCSS).toMatch(/@media \(min-width: 640px\) \{[\s\S]*?padding: 4px;/);
   });
 });
-describe('Step 13.6 — responsive + component-instance interaction (vue-sfc)', () => {
+describe('responsive + component-instance interaction (vue-sfc)', () => {
   const { files } = compileASTWithFallback(doc, 'vue-sfc');
   const all = joinedContent(files);
   it('generates a per-instance class distinct from the shared definition\'s own class', () => {
@@ -67,7 +67,7 @@ describe('Step 13.6 — responsive + component-instance interaction (vue-sfc)', 
     expect(viMatch).not.toBeNull();
   });
 });
-describe('Step 13.6 — responsive + component-instance interaction (html-css)', () => {
+describe('responsive + component-instance interaction (html-css)', () => {
   const { files } = compileASTWithFallback(doc, 'html-css');
   const css = files.find((f) => f.path.endsWith('.css'));
   it('produces a styles.css file', () => {
@@ -81,7 +81,7 @@ describe('Step 13.6 — responsive + component-instance interaction (html-css)',
     expect(paddingValues).toContain('4');
   });
 });
-describe('Step 13.6 — responsive + component-instance interaction (flutter)', () => {
+describe('responsive + component-instance interaction (flutter)', () => {
   const { files } = compileASTWithFallback(doc, 'flutter');
   const all = joinedContent(files);
   it('wraps a responsive component-instance call site in a LayoutBuilder', () => {

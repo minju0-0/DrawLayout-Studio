@@ -16,7 +16,7 @@ export function resolvedExposedPropValue(
 
 /**
  * Resolves every exposed prop on a definition to its effective value, as a
- * flat `{ key: value }` map. Useful for UI (Phase 12's PropertiesPanel
+ * flat `{ key: value }` map. Useful for UI (PropertiesPanel
  * instance editor) that wants "what is this prop showing right now" without
  * re-deriving override-vs-default logic itself.
  */
@@ -32,10 +32,9 @@ export function resolvedExposedPropValues(
 }
 
 /**
- * v1 convention for how an ExposedProp attaches to rendered output (this was
- * an open design gap in DRAWLAYOUT_PROGRESS.md — the schema defines
- * `exposedProps`/`propOverrides` but never states which AST field each prop
- * type maps to). Resolved here, once, for every consumer:
+ * v1 convention for how an ExposedProp attaches to rendered output (the schema
+ * defines `exposedProps`/`propOverrides` without specifying which AST field
+ * each prop type maps to). Resolved here, once, for every consumer:
  *
  *   - type 'text'                   -> overrides the definition ROOT's `textContent`
  *   - type 'color' | 'boolean' | 'number' -> overrides `styleProps[key]` on the definition ROOT

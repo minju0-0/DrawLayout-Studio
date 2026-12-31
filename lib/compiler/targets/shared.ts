@@ -207,7 +207,7 @@ export function escapeHTML(input: string): string {
 }
 
 // ------------------------------------------------------------
-// Freehand ink (Section 9 / Phase 7.7) — decorative overlay only.
+// Freehand ink — decorative overlay only.
 // `position` is already computed (by the store, at stroke-commit time) and
 function svgPathFromPoints(points: number[]): string {
   if (points.length < 4) return '';

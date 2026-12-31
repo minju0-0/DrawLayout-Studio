@@ -433,9 +433,8 @@ export function validateASTStructure(
     });
   }
   walk(root, 'root', 0);
-  // Flag D fix (Section 12.2 gap, DRAWLAYOUT_PROGRESS.md): a ComponentDefinition's
-  // internal template subtree was never checked for depth/duplicate-id violations —
-  // only the live document tree was walked. Walk each definition's root too.
+  // Check each ComponentDefinition's internal template subtree for depth and
+  // duplicate-id violations, not just the live document tree.
   components.forEach((component) => {
     walk(component.root, `components[${component.id}].root`, 0);
   });

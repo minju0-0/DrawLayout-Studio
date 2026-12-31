@@ -55,7 +55,7 @@ export function nameForNode(node: Pick<LayoutASTNode, 'id' | 'name'>): NamedNode
 }
 
 /**
- * Parent-index chain from root to a node — useful for Phase 9.2's source map and for
+ * Parent-index chain from root to a node — useful for source maps and
  * debugging, but deliberately NOT used as a naming input: paths shift whenever a
  * sibling is inserted or removed anywhere in the tree, which is the exact instability
  * this module exists to eliminate from generated names.

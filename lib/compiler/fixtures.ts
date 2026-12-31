@@ -158,7 +158,7 @@ const mixedLeafTypes: LayoutASTDocument = {
     ],
   },
 };
-// Step 13.6: exercises responsive overrides on a plain node AND the two-level
+// Exercises responsive overrides on a plain node AND the two-level
 // (ComponentDefinition.root vs. component-instance) precedence rule — instance
 // wins over definition for a key both specify at the same breakpoint.
 const responsiveComponentInstances: LayoutASTDocument = {
