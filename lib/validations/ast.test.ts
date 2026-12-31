@@ -185,3 +185,19 @@ describe('parseLayoutASTDocument', () => {
     expect(structResult.issues.some((i) => i.message.includes('nesting depth'))).toBe(true);
   });
 });
+
+describe('Document compatibility', () => {
+  it('normalizes an omitted v1 component registry without mutating the source', () => {
+    const doc = createValidBaseDoc();
+    const { components, ...input } = doc;
+    expect(components).toEqual([]);
+    const result = parseLayoutASTDocument(input);
+    expect(result).toEqual({ success: true, data: doc });
+    expect(input).not.toHaveProperty('components');
+    if (result.success) expect(parseLayoutASTDocument(result.data)).toEqual(result);
+  });
+
+  it('rejects unsupported schema versions instead of rewriting them as v1', () => {
+    expect(parseLayoutASTDocument({ ...createValidBaseDoc(), version: '2.0.0' }).success).toBe(false);
+  });
+});

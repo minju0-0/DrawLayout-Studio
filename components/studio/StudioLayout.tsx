@@ -40,6 +40,7 @@ import {
   ImageIcon,
   Frame,
 } from 'lucide-react';
+import { parseLayoutASTDocument } from '@/lib/validations/ast';
 import { useCanvasStore } from '@/store/useCanvasStore';
 import { useCompileStream } from '@/lib/compiler/useCompileStream';
 import { useAutosave } from '@/lib/persistence/useAutosave';
@@ -317,7 +318,7 @@ export function StudioLayout({ layoutId, initialDocument }: StudioLayoutProps = 
 
   const handleConfirmNewLayout = useCallback(() => {
     resetDocument(compileTarget);
-    toast({ title: 'New layout started', description: 'Canvas cleared — undo history preserved.' });
+    toast({ title: 'New layout started', description: 'Canvas and undo history cleared.' });
   }, [resetDocument, compileTarget, toast]);
 
   const handleExport = useCallback(() => {
@@ -377,7 +378,14 @@ export function StudioLayout({ layoutId, initialDocument }: StudioLayoutProps = 
             toast({ variant: 'destructive', title: 'Import failed', description: 'Selected file is not valid JSON.' });
             return;
           }
-          const result = loadDocument(parsed);
+          // loadDocument clears invalid documents. Check imports first so a bad file
+          // cannot wipe the open project and then be autosaved over its last revision.
+          const checked = parseLayoutASTDocument(parsed);
+          if (!checked.success) {
+            toast({ variant: 'destructive', title: 'Import failed', description: checked.error });
+            return;
+          }
+          const result = loadDocument(checked.data);
           if (result.success) {
             toast({ title: 'Layout imported', description: 'AST document loaded onto the canvas.' });
           } else {
@@ -450,6 +458,13 @@ export function StudioLayout({ layoutId, initialDocument }: StudioLayoutProps = 
       if (isMeta && key === 's') {
         e.preventDefault();
         void autosave.saveNow();
+        return;
+      }
+
+      if (isMeta && (key === 'c' || key === 'v') && !window.getSelection()?.toString()) {
+        if (key === 'c') useCanvasStore.getState().copySelected();
+        else useCanvasStore.getState().pasteSelected();
+        e.preventDefault();
         return;
       }
 
@@ -1107,7 +1122,7 @@ export function StudioLayout({ layoutId, initialDocument }: StudioLayoutProps = 
         open={isNewLayoutDialogOpen}
         onOpenChange={setIsNewLayoutDialogOpen}
         title="Start a new layout?"
-        description="The current canvas will be cleared. Undo history is preserved, so you can still step back if this was a mistake."
+        description="This clears the canvas and its undo history. Export a copy first to keep this layout."
         confirmLabel="Start new layout"
         variant="destructive"
         onConfirm={handleConfirmNewLayout}
