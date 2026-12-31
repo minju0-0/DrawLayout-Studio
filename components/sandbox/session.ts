@@ -36,6 +36,7 @@ export function openTemplate(id?: string, reset = false): Session {
   const store = useCanvasStore.getState();
   store.loadDocument(document);
   store.resetView();
+  store.setPan({ x: 20, y: 28 });
   store.setActiveTool('select');
   store.setPendingInsertType(null);
   return { id: template.id, baseline, status: warning };

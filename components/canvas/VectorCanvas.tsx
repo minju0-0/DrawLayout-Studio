@@ -560,11 +560,11 @@ function NodeBox({
       {isButton && (
         <Text
           x={box.x}
-          y={box.y + box.height / 2 - 7 / zoom}
+          y={box.y + box.height / 2 - 7}
           width={box.width}
           align="center"
           text={node.textContent || 'Button'}
-          fontSize={13 / zoom}
+          fontSize={13}
           fill={String(node.styleProps?.color ?? '#ffffff')}
           fontStyle={String(node.styleProps?.fontWeight ?? 'bold')}
           listening={false}
@@ -578,7 +578,7 @@ function NodeBox({
           y={box.y}
           width={box.width}
           text={node.textContent || 'Enter text here'}
-          fontSize={Number(node.styleProps?.fontSize ?? 16) / zoom}
+          fontSize={Number(node.styleProps?.fontSize) || 16}
           fill={String(node.styleProps?.color ?? '#0f172a')}
           align={(node.styleProps?.textAlign as string) || 'left'}
           fontStyle={String(node.styleProps?.fontWeight ?? 'normal')}

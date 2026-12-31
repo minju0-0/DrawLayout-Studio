@@ -65,7 +65,7 @@ interface RuntimeErrorEntry {
   count: number;
 }
 const MAX_RUNTIME_ERRORS = 50;
-// Legacy line-number heuristic. Since fallback.ts now stamps NODE_ID_ATTR
+// Legacy line-number heuristic. Since the HTML target stamps NODE_ID_ATTR
 // directly at render time (both `renderNode` and `renderResolvedInstance`
 // in generateHTMLCSS, plus the shared freehandSVGMarkup), every line this
 // function looks at for fallback-compiled output already has the attribute
@@ -133,6 +133,7 @@ const PREVIEW_BRIDGE_SCRIPT = `<script>(function () {
     }
   }, true);
   window.addEventListener('message', function (event) {
+    if (event.source !== window.parent) return;
     var data = event.data;
     if (!data || data.source !== '${BRIDGE_HOST_SOURCE}') return;
     if (data.type === 'highlight-node') highlight(data.nodeId);
@@ -218,7 +219,10 @@ function buildPreviewDocument(files: CompiledFile[], entryFile: string): string 
   } else {
     html = `${html}${PREVIEW_BRIDGE_SCRIPT}`;
   }
-  return html;
+  // Allow the bridge and generated inline styles inside an opaque-origin frame.
+  // Previewing a draft must not initiate external scripts, form posts or fetches.
+  const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">`;
+  return '<!doctype html>' + policy + html.replace(/<!doctype html>/i, '');
 }
 interface PreviewIframeProps {
   target: FrameworkTarget;
@@ -270,13 +274,19 @@ export function PreviewIframe({
   }, [highlightedNodeId, iframeLoaded]);
   useEffect(() => {
     function handleMessage(event: MessageEvent): void {
-      if (event.source !== iframeRef.current?.contentWindow) return;
+      if (!iframeRef.current || event.source !== iframeRef.current.contentWindow || event.origin !== 'null') return;
       const data = event.data as PreviewBridgeMessage | null;
       if (!data || data.source !== BRIDGE_PREVIEW_SOURCE) return;
       if (data.type === 'node-click') {
-        onNodeHighlightChange?.(data.nodeId ?? null);
+        if (data.nodeId === null || typeof data.nodeId === 'string') onNodeHighlightChange?.(data.nodeId);
         return;
       }
+      if (data.type !== 'runtime-error' || typeof data.message !== 'string' ||
+          typeof data.kind !== 'string' || data.message.length > 4096 ||
+          (data.sourceUrl != null && typeof data.sourceUrl !== 'string') ||
+          (data.stack != null && typeof data.stack !== 'string') ||
+          (data.line != null && typeof data.line !== 'number') ||
+          (data.col != null && typeof data.col !== 'number')) return;
       setRuntimeErrors((prev) => {
         const last = prev[prev.length - 1];
         if (
@@ -310,7 +320,15 @@ export function PreviewIframe({
   }, [onNodeHighlightChange]);
   const openInNewTab = (): void => {
     if (!previewDoc) return;
-    const blob = new Blob([previewDoc], { type: 'text/html' });
+    // A bare HTML blob would run with the studio's origin. Serialize the iframe
+    // with the DOM so quotes and markup in the source cannot escape srcdoc.
+    const frame = document.createElement('iframe');
+    frame.title = 'Layout preview';
+    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.referrerPolicy = 'no-referrer';
+    frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
+    frame.srcdoc = previewDoc;
+    const blob = new Blob(['<!doctype html><title>DrawLayout preview</title>', frame.outerHTML], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     window.open(url, '_blank', 'noopener,noreferrer');
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
@@ -423,7 +441,7 @@ export function PreviewIframe({
               srcDoc={previewDoc}
               sandbox="allow-scripts"
               referrerPolicy="no-referrer"
-              className="h-full rounded-md border border-white/10 bg-white transition-[width] duration-200"
+              className="h-full rounded-md border border-white/10 bg-white motion-safe:transition-[width] motion-safe:duration-200"
               style={{ width: DEVICE_WIDTHS[device] }}
             />
           </div>
