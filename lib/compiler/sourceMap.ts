@@ -1,7 +1,4 @@
 // lib/compiler/sourceMap.ts
-// PROPOSED — not yet wired into fallback.ts. See chat writeup for the
-// worked example (generateHTMLCSS's renderNode) and the per-function
-// checklist of what else needs this treatment.
 
 /**
  * A single AST node's location within one CompiledFile's `content`.

@@ -1,7 +1,6 @@
 // types/ast.ts
-// Canonical v3 schema — see DRAWLAYOUT_MASTER_GUIDELINE.md Section 3.
 //
-// Non-negotiable principle carried into this file (Section 2, item 4):
+// Core invariant:
 // `layoutProps` is authoritative; `position` is derived. Nothing writes to
 // `position` directly except the layout resolver (lib/layout/resolver.ts).
 
@@ -109,7 +108,7 @@ export interface LayoutProps {
   gridCols?: number;
 }
 
-// --- NEW: responsive breakpoint overrides (Section 3 / Phase 13) ---------
+// --- Responsive breakpoint overrides --------------------------------------
 
 export type Breakpoint = 'sm' | 'md' | 'lg' | 'xl';
 
@@ -144,7 +143,7 @@ export interface DesignToken {
 export type StylePropValue = string | number | boolean;
 export type StyleProps = Record<string, StylePropValue>;
 
-// --- NEW: freehand ink (Section 9 / Phase 7) ------------------------------
+// --- Freehand ink ---------------------------------------------------------
 // A deliberate exception to the flow model, not a bent version of it.
 
 export type FreehandTool = 'pen' | 'highlighter' | 'eraser';
@@ -157,7 +156,7 @@ export interface FreehandStroke {
   tool: FreehandTool;
 }
 
-// --- NEW: derived, canvas/editor-only bounding box ------------------------
+// --- Derived, canvas/editor-only bounding box -----------------------------
 // Computed by the layout resolver for structural nodes; primary (not
 // derived) for freehand overlay nodes, whose position comes from stroke
 // point extents rather than flow resolution.
@@ -169,7 +168,7 @@ export interface ResolvedPosition {
   height: number;
 }
 
-// --- NEW: reusable component/symbol definitions (Section 3 / Phase 12) ---
+// --- Reusable component/symbol definitions --------------------------------
 
 export type ExposedPropType = 'text' | 'color' | 'boolean' | 'number';
 
