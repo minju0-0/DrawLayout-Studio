@@ -1,3 +1,4 @@
+import { STARTER_TEMPLATES } from '@/lib/templates/starterTemplates';
 import { describe, it, expect } from 'vitest';
 import { resolveLayout } from './resolver';
 import type { LayoutASTNode } from '@/types/ast';
@@ -221,4 +222,16 @@ describe('resolveLayout', () => {
     expect(positions.c1.y).toBe(0);
     expect(positions.c2.y).toBe(130);
   });
+});
+it('allocates visible space to automatic text, its parent and the next row', async () => {
+  const doc = STARTER_TEMPLATES.find(t => t.id === 'saas-hero')!.createDocument();
+  const [nav, hero] = doc.root.children!;
+  const [headline, subtitle, actions] = hero.children!;
+  const { positions: box } = await resolveLayout(doc.root, { width: 760, height: 600 });
+  expect(box[nav.children![0].id].width).toBeGreaterThan(60);
+  expect(box[headline.id].height).toBeGreaterThanOrEqual(32);
+  expect(box[headline.id].width).toBeGreaterThan(120);
+  expect(box[hero.id].height).toBeGreaterThan(100);
+  expect(box[actions.id].width).toBeGreaterThanOrEqual(260);
+  expect(box[actions.id].y).toBeGreaterThan(box[subtitle.id].y + box[subtitle.id].height);
 });

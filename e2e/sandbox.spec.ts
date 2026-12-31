@@ -84,3 +84,22 @@ test('keyless server keeps cloud APIs closed', async ({ request }) => {
     expect((await request.post(endpoint, { data: {} })).status()).toBe(503);
   }
 });
+
+test('previews stay isolated in the studio and a separate tab', async ({ page, context }) => {
+  const response = await page.goto('/sandbox');
+  expect(response?.headers()['x-content-type-options']).toBe('nosniff');
+  expect(response?.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+  const frame = page.locator('iframe[title="Layout preview"]');
+  await expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
+  const preview = frame.contentFrame();
+  await preview.getByText('Start Building', { exact: true }).click();
+  await expect(page.getByLabel('Text content')).toHaveValue('Start Building');
+  const tab = context.waitForEvent('page');
+  await page.getByTitle('Open in new tab').click();
+  const external = await tab;
+  const child = external.locator('iframe');
+  await expect(child).toHaveAttribute('sandbox', 'allow-scripts');
+  await expect(child.contentFrame().getByText('Start Building')).toBeVisible();
+  expect(await child.contentFrame().locator('body').evaluate(() => window.origin)).toBe('null');
+  await external.close();
+});

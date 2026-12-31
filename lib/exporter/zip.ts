@@ -46,9 +46,11 @@ export async function buildProjectZipBlob(
   }
   const zip = new JSZip();
   for (const file of files) {
-    const normalizedPath = file.path.replace(/^\/+/, '');
-    if (normalizedPath.length === 0) {
-      throw new Error(`buildProjectZipBlob: encountered an empty file path (original: "${file.path}").`);
+    const normalizedPath = file.path.replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!normalizedPath || normalizedPath.includes(':') || normalizedPath.includes('\0') ||
+        normalizedPath.split('/').some(part => !part || part === '..' || part === '.') ||
+        zip.file(normalizedPath) || (options.readme && normalizedPath.toLowerCase() === 'readme.md')) {
+      throw new Error(`buildProjectZipBlob: unsafe or duplicate file path (original: "${file.path}").`);
     }
     zip.file(normalizedPath, file.content);
   }

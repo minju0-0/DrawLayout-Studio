@@ -197,7 +197,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     id: 'dashboard-grid',
     name: 'Analytics Dashboard',
-    description: 'Executive KPI metric cards with single inverted hero card paired with a primary telemetry chart.',
+    description: 'Three summary metrics and seven days of sample signups.',
     category: 'Dashboard',
     thumbnailIcon: '📊',
     createDocument: () => {
@@ -268,7 +268,33 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
           layoutProps: { display: 'flex', direction: 'column', gap: 12, padding: 16, width: 'full', height: 260 },
           styleProps: { backgroundColor: '#121820', borderRadius: 4, borderColor: '#202D3D' },
           children: [
-            { id: crypto.randomUUID(), type: 'text', name: 'Chart Header', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'Weekly Telemetry Trend', styleProps: { fontSize: 14, fontWeight: 'semibold', color: '#F0F3F6' } },
+            { id: crypto.randomUUID(), type: 'text', name: 'Chart Header', layoutProps: { display: 'block', width: 'auto', height: 'auto' }, textContent: 'New accounts this week', styleProps: { fontSize: 14, fontWeight: 'semibold', color: '#F0F3F6' } },
+            {
+              id: crypto.randomUUID(), type: 'flex', name: 'Daily signups',
+              layoutProps: { display: 'flex', direction: 'row', width: 'full', height: 184, gap: 6, crossAlignment: 'end', alignment: 'around' },
+              children: [28, 43, 37, 52, 64, 48, 59].map((count, i): LayoutASTNode => {
+                const day = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i];
+                return {
+                  id: crypto.randomUUID(), type: 'flex', name: day + ' signups',
+                  layoutProps: { display: 'flex', direction: 'column', gap: 4, crossAlignment: 'center' },
+                  children: [
+                    {
+                      id: crypto.randomUUID(), type: 'text', name: day + ' value', textContent: String(count),
+                      layoutProps: { display: 'block' }, styleProps: { color: '#d8e7fa', fontSize: 13 },
+                    },
+                    {
+                      id: crypto.randomUUID(), type: 'container', name: day + ' bar',
+                      layoutProps: { display: 'block', width: 24, height: count * 2 },
+                      styleProps: { backgroundColor: '#74baff', borderRadius: 3 }, children: [],
+                    },
+                    {
+                      id: crypto.randomUUID(), type: 'text', name: day + ' label', textContent: day,
+                      layoutProps: { display: 'block' }, styleProps: { color: '#a9b8ce', fontSize: 12 },
+                    },
+                  ],
+                };
+              }),
+            },
           ],
         },
       ];

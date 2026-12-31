@@ -220,16 +220,9 @@ function resolveFlexChildren(
     yogaRoot.setHeight(nodeBox.height);
     applyContainerProps(yogaRoot, nodeProps, Yoga);
 
-    const yogaChildren = flowChildren.map((child) => {
-      const yogaChild = Yoga.Node.create();
-      const childProps = effectiveLayoutProps(child, activeBreakpoint);
-      const explicitW = child.width ?? childProps.width;
-      const explicitH = child.height ?? childProps.height;
-      applyChildDimensions(yogaChild, { ...childProps, width: explicitW, height: explicitH }, Yoga);
-      return yogaChild;
-    });
-
-    yogaChildren.forEach((yogaChild, index) => yogaRoot.insertChild(yogaChild, index));
+    const yogaChildren = flowChildren.map((child, index) =>
+      attachFlowNode(yogaRoot, child, index, Yoga, activeBreakpoint)
+    );
     yogaRoot.calculateLayout(nodeBox.width, nodeBox.height, Yoga.DIRECTION_LTR);
 
     flowChildren.forEach((child, index) => {
@@ -244,6 +237,62 @@ function resolveFlexChildren(
   } finally {
     yogaRoot.freeRecursive();
   }
+}
+
+let textContext: CanvasRenderingContext2D | null | undefined;
+
+function measureTextNode(node: LayoutASTNode, available: number) {
+  const size = Math.max(1, Number(node.styleProps?.fontSize) || 16);
+  const weight = node.styleProps?.fontWeight === 'bold' ? 'bold' : 'normal';
+  if (textContext === undefined && typeof document !== 'undefined') {
+    textContext = document.createElement('canvas').getContext('2d');
+  }
+  if (textContext) textContext.font = weight + ' ' + size + 'px Arial';
+  const limit = Number.isFinite(available) ? Math.max(1, available) : Infinity;
+  let width = 0;
+  let lines = 0;
+  for (const line of (node.textContent || 'Enter text here').split('\n')) {
+    const natural = Math.ceil(textContext?.measureText(line).width ?? line.length * size * 0.6) + 2;
+    width = Math.max(width, Math.min(natural, limit));
+    lines += Math.max(1, Math.ceil(natural / limit));
+  }
+  return { width, height: Math.ceil(lines * size * 1.35) };
+}
+
+// Yoga cannot infer the size of a detached, empty child. Include its descendants
+// for intrinsic measurement, even though each subtree gets its own placement pass.
+function attachFlowNode(
+  parent: YogaNodeHandle,
+  node: LayoutASTNode,
+  index: number,
+  Yoga: YogaModule,
+  breakpoint: Breakpoint | null
+): YogaNodeHandle {
+  const child = Yoga.Node.create();
+  parent.insertChild(child, index);
+  const props = effectiveLayoutProps(node, breakpoint);
+  const width = node.width ?? props.width;
+  const height = node.height ?? props.height;
+  applyChildDimensions(child, { ...props, width, height }, Yoga);
+  if (width === 'full' && parent.getFlexDirection() === Yoga.FLEX_DIRECTION_ROW) child.setFlexShrink(1);
+  if (node.type === 'text') {
+    child.setMeasureFunc((available) => measureTextNode(node, available));
+    return child;
+  }
+  if (typeof height === 'number' && (typeof width === 'number' || width === 'full')) return child;
+  const children = node.children?.filter(n => !isOverlayNode(n)) ?? [];
+  if (!children.length || node.autoLayout === false) return child;
+  if (props.display === 'grid') {
+    if (!height || height === 'auto') {
+      const rows = Math.ceil(children.length / (props.gridCols ?? 1));
+      const [top, , bottom] = spacingToQuad(props.padding);
+      child.setHeight(top + bottom + rows * DEFAULT_GRID_ROW_HEIGHT + (rows - 1) * (props.gap ?? 0));
+    }
+    return child;
+  }
+  applyContainerProps(child, props, Yoga);
+  children.forEach((nested, i) => attachFlowNode(child, nested, i, Yoga, breakpoint));
+  return child;
 }
 
 function applyContainerProps(

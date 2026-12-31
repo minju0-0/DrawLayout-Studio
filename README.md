@@ -1,127 +1,72 @@
 # DrawLayout Studio
 
-An open-source, multi-modal layout synthesis engine. Author UI layouts on a visual
-canvas — via vector drawing, freehand sketch, or prompt directives — and compile
-them to production-ready **Next.js/Tailwind**, **React CSS Modules**, **Vue 3
-SFC**, **Flutter**, or **semantic HTML/CSS** output.
+**Deterministic AST + Yoga Layout wireframe-to-code compiler (no LLM required)**
 
-The canonical AST schema, pipeline architecture, and phased roadmap live in
-[`DRAWLAYOUT_MASTER_GUIDELINE.md`](./DRAWLAYOUT_MASTER_GUIDELINE.md). Current
-implementation status is tracked in [`PROGRESS.md`](./PROGRESS.md), and the
-directory/module map is in [`PROJECT_MAP.md`](./PROJECT_MAP.md). Read those
-before making structural changes.
+Edit a layout on a canvas, inspect its typed tree and export UI source for React, Vue, Flutter or the web. The browser compiles every change locally. You can try all five targets without an account, database or API key.
 
-## Core Stack
+[Try the local sandbox](http://localhost:3000/sandbox) · [How the compiler works](docs/architecture.md) · [Validation workflow](.github/workflows/compiler-validation.yml)
 
-- **Frontend:** Next.js 16, React 19, TypeScript
-- **Canvas/editor:** Konva / React Konva, Zustand, Immer
-- **Validation:** Zod
-- **Database:** PostgreSQL via Drizzle ORM
-- **Auth:** Clerk
-- **Compiler:** Google GenAI SDK (Gemini) with a deterministic fallback transpiler, Yoga Layout for layout resolution
-- **Testing:** Vitest
+![The DrawLayout sandbox shows a live HTML preview, React source, and the selected headline’s AST.](docs/sandbox.png)
 
-## Prerequisites
+## Run locally
 
-- Node.js (a version compatible with Next.js 16 / React 19 / TypeScript 7 — install the current Node LTS)
-- A PostgreSQL database. The `.env.local.example` file suggests a free hosted instance (e.g. [Neon](https://neon.tech) or [Supabase](https://supabase.com)) as the easiest local-dev path, but any reachable Postgres connection string works.
-- A [Clerk](https://dashboard.clerk.com) application (for authentication)
-- *(Optional)* A [Gemini API key](https://ai.google.dev/) — only required for the LLM compilation path. Without it, `/api/compile` automatically uses the deterministic fallback transpiler; the app is fully usable without this key.
+Use Node.js 24 and npm. From the repository root, run
 
-## Environment Variables
-
-Copy the example file and fill in your own values:
-
-```bash
-cp .env.local.example .env.local
+```sh
+npm ci
+npm run dev
 ```
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `GEMINI_API_KEY` | No | Enables the LLM compilation path in `app/api/compile/route.ts`. Omit to always use the deterministic fallback compiler. |
-| `GEMINI_MODEL` | No | Defaults to `gemini-2.5-flash` in the example file. |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes | From Clerk dashboard → your app → API Keys. |
-| `CLERK_SECRET_KEY` | Yes | From Clerk dashboard → your app → API Keys. |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | Yes | Preset to `/login` in the example file. |
-| `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | Yes | Preset to `/login/signup` in the example file. |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_FORCE_REDIRECT_URL` | Yes | Preset to `/dashboard` in the example file. |
-| `NEXT_PUBLIC_CLERK_SIGN_UP_FORCE_REDIRECT_URL` | Yes | Preset to `/dashboard` in the example file. |
-| `DATABASE_URL` | Yes | Postgres connection string, format `postgresql://user:password@host:port/dbname?sslmode=require`. Required by both the app (`db/index.ts`) and `drizzle.config.ts` — Drizzle Kit throws immediately at config-load time if this is unset. |
+Open [localhost:3000/sandbox](http://localhost:3000/sandbox). Choose **SaaS Landing Hero**, edit **Text content**, and switch to **Diff** to see which generated files changed. Choose another export target and download the ZIP. **AST JSON** saves the editable source document.
 
-## First-Run Setup
+Each template has a separate browser draft. Reset replaces only the selected draft. Private browsing or clearing site data can remove local work, so export important documents.
 
-1. **Install dependencies**
+## What the compiler produces
 
-   ```bash
-   npm install
-   ```
+The same validated document and target produce the same files for a given compiler version. Template creation assigns new node IDs, which also affect generated filenames. Yoga resolves the canvas geometry. The source generators use the document’s layout rules to express those relationships in each framework.
 
-2. **Configure environment**
+| Target | Entry file | Automated checks |
+| --- | --- | --- |
+| React + Tailwind | `components/generated/Layout.tsx` | Strict TypeScript |
+| React + CSS Modules | `components/generated/Layout.tsx` | Strict TypeScript with CSS module declarations |
+| Vue 3 SFC | `components/generated/Layout.vue` | Real `vue-tsc` type checking |
+| Flutter | `lib/widgets/generated/layout.dart` | Structural pre-check and separate Flutter SDK analysis |
+| HTML/CSS | `index.html` | Balanced tags, document structure and stylesheet path |
 
-   ```bash
-   cp .env.local.example .env.local
-   ```
+Seven fixed fixtures and four starter templates exercise all five targets, for **55 combinations**. The fixed fixtures have **35 golden snapshots** covering filenames, contents, entry files and node mappings. Browser tests open the editor without credentials, verify persistence and inspect all five ZIPs.
 
-   Fill in `DATABASE_URL` and the Clerk keys at minimum. Leave `GEMINI_API_KEY` blank if you don't have one yet — the compiler will use the deterministic fallback.
+The preview runs the HTML/CSS output of the same tree. It does not execute React, Vue or Dart. Framework ZIPs contain UI files for an existing project. Bring your own build system, assets, application logic and Tailwind setup as applicable. The HTML archive includes its stylesheet alongside the entry file.
 
-3. **Push the database schema**
+## Verify changes
 
-   `drizzle.config.ts` reads `DATABASE_URL` from `.env.local` and points at `./db/schema.ts` (output migrations to `./drizzle`). For a fresh local/hosted Postgres instance:
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run validate:compiler
+npm run build
+npx playwright install chromium --only-shell
+npm run test:e2e
+```
 
-   ```bash
-   npm run db:push
-   ```
+Run browser tests after a keyless production build. They start a local server on port 3147. With a stable Flutter SDK on PATH, also run `npm run validate:flutter`. The SDK job analyzes all 11 generated examples. Errors and warnings fail the check. Flutter 3.50.4 reports informational deprecations for the SDK Material import. See [validation details](docs/architecture.md#validation).
 
-   To generate versioned migration files instead of pushing directly:
+## Deploy
 
-   ```bash
-   npm run db:generate
-   ```
+For the public sandbox, deploy this repository as a Next.js app using Node.js 24, `npm ci` and `npm run build`. Use `npm start` on a Node host. No environment variables are needed. Verify `/`, `/sandbox` and `/api/health` in a private browser window. The health endpoint checks process availability only.
 
-   To inspect the database visually:
+For the optional cloud studio, copy [the environment example](.env.local.example) to `.env.local` for development. Set the corresponding variables on the host before building.
 
-   ```bash
-   npm run db:studio
-   ```
+| Service | Configuration |
+| --- | --- |
+| Clerk | Set both Clerk keys and the sign-in, sign-up and redirect URLs from the example. Configure the deployed origin in Clerk. |
+| PostgreSQL | Set `DATABASE_URL`. Review [the schema](db/schema.ts) and apply it with `npm run db:push` to a fresh database. Review migrations before changing an existing database. |
+| Gemini | Optional for authenticated compilation. Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL`. This sends the document to the provider. Omit the key for deterministic compilation only. |
 
-4. **Run the dev server**
+Test login, create, autosave, reload and deletion with two isolated accounts before enabling cloud traffic. The server cache and burst guard are per instance. Review [the deployment boundaries](docs/architecture.md#deployment-boundaries) before enabling paid model access.
 
-   ```bash
-   npm run dev
-   ```
+## Stack
 
-   Visiting the app root redirects to `/dashboard` if signed in via Clerk, or `/login` otherwise (see `app/page.tsx` / `proxy.ts` in `PROJECT_MAP.md`).
+Next.js 16, React 19, TypeScript, Konva, Zustand, Immer, Yoga Layout, Zod, Drizzle ORM and PostgreSQL. Tests use Vitest, Playwright, TypeScript, Vue tooling and Flutter.
 
-## Available Scripts
-
-| Script | Command | Purpose |
-|---|---|---|
-| `npm run dev` | `next dev` | Start the Next.js dev server |
-| `npm run build` | `next build` | Production build |
-| `npm run start` | `next start` | Serve the production build |
-| `npm run lint` | `next lint` | Lint the codebase |
-| `npm run typecheck` | `tsc --noEmit` | Strict TypeScript check, no output |
-| `npm run test` | `vitest run` | Run the Vitest suite |
-| `npm run validate:compiler` | `tsx scripts/validate-compiler-output.ts` | Run the fixture × target compiler validation matrix (structural/type-level checks only — see `scripts/validate-compiler-output.ts`) |
-| `npm run db:generate` | `drizzle-kit generate` | Generate Drizzle migration files from `db/schema.ts` |
-| `npm run db:push` | `drizzle-kit push` | Push the current schema directly to `DATABASE_URL` |
-| `npm run db:studio` | `drizzle-kit studio` | Launch Drizzle Studio against `DATABASE_URL` |
-
-## Expected First-Run Behavior
-
-- **No `DATABASE_URL` set:** any `db:*` script throws immediately (`drizzle.config.ts` fails fast with an explicit error). The Next.js app itself will fail on any route touching `db/index.ts` (dashboard, layouts API).
-- **No Clerk keys set:** auth-gated routes (`/dashboard`, `/studio/[id]`) will not function correctly; `proxy.ts` middleware depends on Clerk configuration.
-- **No `GEMINI_API_KEY` set:** this is expected and supported. `/api/compile` silently uses `compileASTWithFallback` (`lib/compiler/fallback.ts`) instead of the Gemini path — no error, no degraded UX beyond losing LLM-synthesized code style.
-- **All variables set:** the app is fully functional — canvas editing, autosave, LLM + fallback compilation, ZIP export, and dashboard persistence all work end to end.
-
-## Project Structure
-
-See [`PROJECT_MAP.md`](./PROJECT_MAP.md) for the full annotated directory tree, data models, and architecture flows (auth, authoring, persistence, compile pipeline, layout resolution, export).
-
-## Architecture & Roadmap
-
-See [`DRAWLAYOUT_MASTER_GUIDELINE.md`](./DRAWLAYOUT_MASTER_GUIDELINE.md) for the canonical AST schema (`types/ast.ts`), non-negotiable architecture principles, modality integration/precedence rules, and the full phased roadmap.
-
-## Current Status
-
-See [`PROGRESS.md`](./PROGRESS.md) for the feature-by-feature completion checklist and next immediate action items.
+[MIT](LICENSE) © 2026 minju0-0
